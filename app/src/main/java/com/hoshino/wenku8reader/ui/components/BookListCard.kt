@@ -16,8 +16,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.MenuBook
-import androidx.compose.material.icons.filled.Autorenew
-import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -83,42 +81,27 @@ fun BookListCard(
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
-                if (book.author.isNotBlank() || book.status.isNotBlank()) {
+                if (book.author.isNotBlank()) {
                     Spacer(Modifier.height(4.dp))
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(5.dp),
-                    ) {
-                        if (book.author.isNotBlank()) {
-                            Text(
-                                text = book.author,
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.primary,
-                                fontWeight = FontWeight.SemiBold,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.weight(1f, fill = false),
-                            )
-                        }
-                        if (book.status.isNotBlank()) {
-                            val complete = book.status.contains("已完结") || book.status == "完结"
-                            Icon(
-                                imageVector = if (complete) Icons.Filled.CheckCircle else Icons.Filled.Autorenew,
-                                contentDescription = book.status,
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(14.dp),
-                            )
-                        }
-                    }
+                    Text(
+                        text = book.author,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
                 val date = formatBookDate(book.lastUpdate)
                 val wordCount = formatBookWordCount(book.wordCount)
-                if (date.isNotBlank() || wordCount.isNotBlank()) {
+                if (date.isNotBlank() || wordCount.isNotBlank() || book.status.isNotBlank()) {
                     Spacer(Modifier.height(5.dp))
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
+                        if (book.status.isNotBlank()) {
+                            MaterialStatusTag(book.status)
+                        }
                         if (date.isNotBlank()) {
                             Icon(
                                 imageVector = Icons.Filled.Schedule,
@@ -226,4 +209,24 @@ fun BookListCardPlaceholder(modifier: Modifier = Modifier) {
             }
         }
     }
+}
+
+/** 书籍连载/完结文字胶囊（Material 版）。 */
+@Composable
+private fun MaterialStatusTag(status: String) {
+    val complete = status.contains("已完结") || status == "完结"
+    val bg = if (complete) MaterialTheme.colorScheme.surfaceVariant
+        else MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
+    val fg = if (complete) MaterialTheme.colorScheme.onSurfaceVariant
+        else MaterialTheme.colorScheme.primary
+    Text(
+        text = status,
+        style = MaterialTheme.typography.labelSmall,
+        color = fg,
+        maxLines = 1,
+        modifier = Modifier
+            .clip(RoundedCornerShape(6.dp))
+            .background(bg)
+            .padding(horizontal = 6.dp, vertical = 1.dp),
+    )
 }

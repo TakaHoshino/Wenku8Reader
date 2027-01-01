@@ -219,6 +219,7 @@
     <string name="settings_multi_shelf_summary">启用后可在书架页新建与切换书架，并在收藏时指定目标书架；关闭仅隐藏相关入口，已保存的数据不受影响</string>
     <!-- 账户登录（实验性，依赖多书架） -->
     <string name="settings_account_login">账户登录</string>
+    <string name="settings_account_login_unavailable">账户登录（不可用）</string>
     <string name="settings_account_login_summary">使用自己的 wenku8 账户登录，可同步网站书架；关闭仅隐藏入口，登录状态保留</string>
     <string name="account_dep_title">需要多书架</string>
     <string name="account_dep_message">账户登录依赖多书架管理，是否同时开启该前置功能？</string>
@@ -420,6 +421,7 @@
     <string name="shelf_updates_new_chapter">新章节：%1$s</string>
 
     <!-- 书架备份（导出/导入合并入口） -->
+    <string name="action_more">更多</string>
     <string name="bookcase_backup_shelves">书架备份（导出/导入）</string>
     <string name="bookcase_backup_title">书架备份</string>
     <string name="bookcase_backup_export">导出到文件</string>

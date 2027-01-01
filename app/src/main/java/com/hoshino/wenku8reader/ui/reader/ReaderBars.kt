@@ -49,6 +49,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.hoshino.wenku8reader.R
+import com.hoshino.wenku8reader.ui.miuix.MiuixReaderBottomBar
+import com.hoshino.wenku8reader.ui.miuix.MiuixReaderTopBar
+import com.hoshino.wenku8reader.ui.theme.isMiuixStyle
 import java.util.Date
 import kotlinx.coroutines.delay
 
@@ -67,6 +70,10 @@ private const val BATTERY_FALLBACK_PERCENT = 100
 
 @Composable
 internal fun ReaderTopBar(title: String, onBack: () -> Unit) {
+    if (isMiuixStyle()) {
+        MiuixReaderTopBar(title, onBack)
+        return
+    }
     TopAppBar(
         title = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
         navigationIcon = {
@@ -89,6 +96,19 @@ internal fun ReaderBottomBar(
     onPrev: () -> Unit,
     onNext: () -> Unit,
 ) {
+    if (isMiuixStyle()) {
+        MiuixReaderBottomBar(
+            prevEnabled = prevEnabled,
+            nextEnabled = nextEnabled,
+            autoTurn = autoTurn,
+            onToggleAutoTurn = onToggleAutoTurn,
+            onOpenToc = onOpenToc,
+            onSettings = onSettings,
+            onPrev = onPrev,
+            onNext = onNext,
+        )
+        return
+    }
     Surface(
         modifier = Modifier.navigationBarsPadding(),
         tonalElevation = 2.dp,

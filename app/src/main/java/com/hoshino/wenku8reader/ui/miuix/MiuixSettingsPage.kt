@@ -18,6 +18,7 @@ import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -50,18 +51,15 @@ fun MiuixSettingsPage(
     val rs by vm.ui.collectAsStateWithLifecycle()
     MiuixPage(
         title = stringResource(R.string.tab_settings),
-        actions = {
-            MiuixIconButton(
-                icon = Icons.Filled.Download,
-                contentDescription = stringResource(R.string.action_downloads),
-                onClick = onOpenDownloads,
-            )
-        },
+        // 设置页不放下载图标（下载入口在探索页/书架页已有）
+        actions = { },
     ) { inner ->
         Column(
             Modifier
                 .fillMaxSize()
                 .padding(inner)
+                // 卡片横向留白：此前没有这一层 padding，分组卡片直接贴到屏幕左右边缘
+                .padding(horizontal = 16.dp)
                 .verticalScroll(rememberScrollState()),
         ) {
             Spacer(Modifier.height(4.dp))
@@ -90,6 +88,7 @@ fun MiuixSettingsPage(
                     title = stringResource(R.string.settings_section_appearance),
                     summary = stringResource(R.string.settings_category_appearance_summary),
                     icon = Icons.Filled.DarkMode,
+                    iconColor = Color(0xFF5B7CFA),
                     onClick = onOpenAppearance,
                 )
                 MiuixRowDivider()
@@ -97,6 +96,7 @@ fun MiuixSettingsPage(
                     title = stringResource(R.string.settings_section_reading),
                     summary = stringResource(R.string.settings_category_reading_summary),
                     icon = Icons.Filled.Tune,
+                    iconColor = Color(0xFF28C76F),
                     onClick = onOpenReading,
                 )
                 MiuixRowDivider()
@@ -104,6 +104,7 @@ fun MiuixSettingsPage(
                     title = stringResource(R.string.settings_section_network),
                     summary = stringResource(R.string.settings_category_network_summary),
                     icon = Icons.Filled.Public,
+                    iconColor = Color(0xFF3482FF),
                     onClick = onOpenNetwork,
                 )
                 MiuixRowDivider()
@@ -111,6 +112,7 @@ fun MiuixSettingsPage(
                     title = stringResource(R.string.settings_section_update),
                     summary = stringResource(R.string.settings_category_update_summary),
                     icon = Icons.Filled.SystemUpdate,
+                    iconColor = Color(0xFFFF8D28),
                     onClick = onOpenUpdate,
                 )
                 MiuixRowDivider()
@@ -118,6 +120,7 @@ fun MiuixSettingsPage(
                     title = stringResource(R.string.settings_section_storage),
                     summary = stringResource(R.string.settings_category_storage_summary),
                     icon = Icons.Filled.Storage,
+                    iconColor = Color(0xFF00BFA5),
                     onClick = onOpenStorageSettings,
                 )
                 MiuixRowDivider()
@@ -125,6 +128,7 @@ fun MiuixSettingsPage(
                     title = stringResource(R.string.settings_section_experimental),
                     summary = stringResource(R.string.settings_category_experimental_summary),
                     icon = Icons.Filled.Animation,
+                    iconColor = Color(0xFF9B59D0),
                     onClick = onOpenExperimental,
                 )
                 MiuixRowDivider()
@@ -132,6 +136,7 @@ fun MiuixSettingsPage(
                     title = stringResource(R.string.settings_section_about),
                     summary = stringResource(R.string.settings_category_about_summary),
                     icon = Icons.Filled.Info,
+                    iconColor = Color(0xFFFF5B7F),
                     onClick = onOpenAbout,
                 )
             }

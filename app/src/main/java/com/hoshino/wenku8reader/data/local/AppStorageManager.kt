@@ -75,7 +75,8 @@ class AppStorageManager(
     private val updateDir: File get() = File(cacheDir, UPDATE_DIR)
     private val sharedPrefsDir: File get() = File(dataDir, "shared_prefs")
     private val codeCacheDir: File get() = File(dataDir, "code_cache")
-    private val logsDir: File get() = File(dataDir, AppLogger.DIR_NAME)
+    // 日志实际写在 filesDir/logs（与 AppLogger 一致）；此前误写成 dataDir/logs 导致日志大小恒为 0B
+    private val logsDir: File get() = File(context.filesDir, AppLogger.DIR_NAME)
 
     /** 统计当前占用明细。 */
     suspend fun stats(): StorageBreakdown = withContext(Dispatchers.IO) {

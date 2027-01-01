@@ -171,6 +171,8 @@ private fun MiuixBookList(
             modifier = Modifier.fillMaxSize(),
             state = listState,
             contentPadding = PaddingValues(
+                start = 16.dp,
+                end = 16.dp,
                 top = 4.dp,
                 bottom = 24.dp + LocalFloatingBarInset.current,
             ),

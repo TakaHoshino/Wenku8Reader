@@ -82,7 +82,8 @@ data class ReaderSettingsState(
     val effectiveFloatingBottomBar: Boolean get() = experimentalEnabled && floatingBottomBar
     val effectiveBottomBarGlass: Boolean get() = experimentalEnabled && bottomBarGlass
     val effectiveMultiShelfEnabled: Boolean get() = multiShelfEnabled
-    val effectiveAccountLoginEnabled: Boolean get() = experimentalEnabled && accountLoginEnabled
+    // 账户登录功能暂不可用：生效值固定为 false（开关禁用且显示关闭），存储值与已登录状态原样保留
+    val effectiveAccountLoginEnabled: Boolean get() = false
 
     companion object {
         /** 默认主站镜像（单一来源：[Wenku8Hosts.DEFAULT_BASE]；用户可在设置页「网络」切换）。 */

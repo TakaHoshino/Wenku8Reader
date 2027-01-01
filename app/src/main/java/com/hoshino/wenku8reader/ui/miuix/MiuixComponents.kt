@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -30,6 +31,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -41,6 +43,7 @@ import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.Slider
@@ -77,22 +80,36 @@ fun MiuixPage(
     bottomBar: @Composable () -> Unit = {},
     content: @Composable (PaddingValues) -> Unit,
 ) {
+    // HyperOS 原生行为（参照 SukiSU-Nova）：大标题随内容滚动收起，滚回顶部再展开
+    val scrollBehavior = MiuixScrollBehavior()
     Scaffold(
-        modifier = modifier,
+        modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
             TopAppBar(
                 title = title,
                 largeTitle = title,
                 subtitle = subtitle.orEmpty(),
                 actions = actions,
+                scrollBehavior = scrollBehavior,
             )
         },
         bottomBar = bottomBar,
         containerColor = MiuixTheme.colorScheme.surface,
-    ) { inner -> content(inner) }
+    ) { inner ->
+        androidx.compose.runtime.CompositionLocalProvider(LocalMiuixPageTitle provides title) {
+            content(inner)
+        }
+    }
 }
 
 /** MIUIX 二级页骨架：miuix Scaffold + 小标题顶栏（带返回键）。 */
+/** 当前页顶栏标题：用于隐藏与页面标题重复的分组 SmallTitle（对齐澎湃OS 4 规则）。 */
+internal val LocalMiuixPageTitle = staticCompositionLocalOf { "" }
+
+/**
+ * MIUIX 二级页骨架：统一使用 miuix `TopAppBar`（大标题 + 滚动折叠，带返回键）。
+ * 展开态为裸返回箭头 + 大号标题；下滑后收起为紧凑小标题顶栏。
+ */
 @Composable
 fun MiuixSubPage(
     title: String,
@@ -101,24 +118,30 @@ fun MiuixSubPage(
     actions: @Composable RowScope.() -> Unit = {},
     content: @Composable (PaddingValues) -> Unit,
 ) {
+    val scrollBehavior = MiuixScrollBehavior()
     Scaffold(
-        modifier = modifier,
+        modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
-            SmallTopAppBar(
+            TopAppBar(
                 title = title,
+                largeTitle = title,
                 navigationIcon = {
                     MiuixIconButton(
                         icon = Icons.AutoMirrored.Filled.ArrowBack,
-                        // 与 Material 侧一致走资源：zh-TW 下「返回」应为「返回」以外的本地化文案
                         contentDescription = stringResource(R.string.action_back),
                         onClick = onBack,
                     )
                 },
                 actions = actions,
+                scrollBehavior = scrollBehavior,
             )
         },
         containerColor = MiuixTheme.colorScheme.surface,
-    ) { inner -> content(inner) }
+    ) { inner ->
+        androidx.compose.runtime.CompositionLocalProvider(LocalMiuixPageTitle provides title) {
+            content(inner)
+        }
+    }
 }
 
 /** MIUIX 图标按钮（miuix 原生按压反馈）。 */
@@ -149,8 +172,10 @@ fun MiuixSection(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Column(modifier = modifier.fillMaxWidth()) {
-        if (!title.isNullOrEmpty()) {
-            SmallTitle(text = title, modifier = Modifier.padding(bottom = 6.dp))
+        val pageTitle = LocalMiuixPageTitle.current
+        if (!title.isNullOrEmpty() && title != pageTitle) {
+            // 与卡片内文字左缘对齐（比卡片外边再缩进 12dp），HyperOS 分组标题的典型位置
+            SmallTitle(text = title, modifier = Modifier.padding(start = 12.dp, bottom = 6.dp))
         }
         Card(
             modifier = Modifier.fillMaxWidth(),
@@ -166,14 +191,64 @@ fun MiuixSection(
     }
 }
 
+
+/**
+ * HyperOS 分段选择器（替代 miuix `TabRow` 的多选项场景）。
+ *
+ * 不用 miuix `TabRow` 的原因：它的容器底色硬绑定 `surface`，在 AMOLED 纯黑主题下，
+ * 放在灰底卡片或底部弹窗里会从选中胶囊缝隙中露出纯黑矩形块（实测换 colors 也压不住），
+ * 且默认 `maxWidth` 会把「系统默认」截断成「系统…」。
+ * 这里轨道与胶囊颜色全部由 `surfaceContainer` 系显式给出，零间距平铺，任何主题下都不会漏底色。
+ */
+@Composable
+fun MiuixSegmentedRow(
+    tabs: List<String>,
+    selectedIndex: Int,
+    onSelected: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier
+            .clip(RoundedCornerShape(14.dp))
+            .background(MiuixTheme.colorScheme.surfaceContainer)
+            .padding(3.dp),
+    ) {
+        tabs.forEachIndexed { index, label ->
+            val selected = index == selectedIndex
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .height(38.dp)
+                    .clip(RoundedCornerShape(11.dp))
+                    .background(
+                        if (selected) MiuixTheme.colorScheme.surfaceContainerHighest
+                        else Color.Transparent,
+                    )
+                    .clickable { onSelected(index) },
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = label,
+                    style = MiuixTheme.textStyles.footnote1,
+                    color = if (selected) MiuixTheme.colorScheme.onBackground
+                        else MiuixTheme.colorScheme.onSurfaceSecondary,
+                    maxLines = 1,
+                )
+            }
+        }
+    }
+}
+
 /** 分组卡片内部的分隔线：左右缩进与文字对齐（HyperOS 的做法）。 */
 @Composable
 fun MiuixRowDivider(startIndent: Dp = 16.dp) {
+    // 澎湃OS 4 分组卡内部基本无可见分隔线：保留极淡层次，避免生硬切线
     HorizontalDivider(
         modifier = Modifier.padding(
             start = startIndent,
             end = 16.dp,
         ),
+        color = MiuixTheme.colorScheme.onSurface.copy(alpha = 0.06f),
     )
 }
 
@@ -184,6 +259,7 @@ fun MiuixRow(
     modifier: Modifier = Modifier,
     summary: String? = null,
     icon: ImageVector? = null,
+    iconColor: Color? = null,
     enabled: Boolean = true,
     trailing: @Composable (RowScope.() -> Unit)? = null,
     onClick: (() -> Unit)? = null,
@@ -192,7 +268,7 @@ fun MiuixRow(
         modifier = modifier,
         title = title,
         summary = summary,
-        startAction = icon?.let { vector -> { MiuixRowIcon(vector) } },
+        startAction = icon?.let { vector -> { MiuixRowIcon(vector, iconColor) } },
         endActions = trailing ?: {},
         onClick = onClick,
         enabled = enabled,
@@ -207,13 +283,14 @@ fun MiuixArrowRow(
     modifier: Modifier = Modifier,
     summary: String? = null,
     icon: ImageVector? = null,
+    iconColor: Color? = null,
     enabled: Boolean = true,
 ) {
     ArrowPreference(
         title = title,
         summary = summary,
         modifier = modifier,
-        startAction = icon?.let { vector -> { MiuixRowIcon(vector) } },
+        startAction = icon?.let { vector -> { MiuixRowIcon(vector, iconColor) } },
         onClick = onClick,
         enabled = enabled,
     )
@@ -341,20 +418,38 @@ fun MiuixSliderRow(
  * 这里统一成一个 helper，避免每个调用点各写一遍尺寸/圆角/配色。
  */
 @Composable
-fun MiuixRowIcon(icon: ImageVector) {
-    Box(
-        modifier = Modifier
-            .size(28.dp)
-            .clip(RoundedCornerShape(8.dp))
-            .background(MiuixTheme.colorScheme.primary.copy(alpha = 0.12f)),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            modifier = Modifier.size(18.dp),
-            tint = MiuixTheme.colorScheme.primary,
-        )
+fun MiuixRowIcon(icon: ImageVector, backgroundColor: Color? = null) {
+    // 传 backgroundColor 时走澎湃OS 4 设置主页的「彩色圆角方块 + 白色图标」；不传保持淡色图标
+    if (backgroundColor != null) {
+        Box(
+            modifier = Modifier
+                .size(30.dp)
+                .clip(RoundedCornerShape(9.dp))
+                .background(backgroundColor),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                modifier = Modifier.size(19.dp),
+                tint = Color.White,
+            )
+        }
+    } else {
+        Box(
+            modifier = Modifier
+                .size(28.dp)
+                .clip(RoundedCornerShape(8.dp))
+                .background(MiuixTheme.colorScheme.primary.copy(alpha = 0.12f)),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                modifier = Modifier.size(18.dp),
+                tint = MiuixTheme.colorScheme.primary,
+            )
+        }
     }
 }
 

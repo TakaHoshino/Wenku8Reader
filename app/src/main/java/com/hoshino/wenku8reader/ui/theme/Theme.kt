@@ -9,6 +9,8 @@ import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.ShapeDefaults
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.unit.dp
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
@@ -251,7 +253,10 @@ private fun top.yukonga.miuix.kmp.theme.Colors.toMaterialColorScheme(
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 private val Wenku8Shapes = Shapes(
-    large = ShapeDefaults.LargeIncreased,
+    // 对齐 SukiSU-Nova 的 Shapes：medium 18 / large 24 / extraLarge 32
+    medium = RoundedCornerShape(18.dp),
+    large = RoundedCornerShape(24.dp),
+    extraLarge = RoundedCornerShape(32.dp),
 )
 
 /**

@@ -32,7 +32,6 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.hoshino.wenku8reader.R
 import com.hoshino.wenku8reader.data.local.ReadingProgressStore
 import com.hoshino.wenku8reader.ui.AppViewModelProvider
-import com.hoshino.wenku8reader.ui.common.CacheCategory
 import com.hoshino.wenku8reader.ui.common.formatByteSize
 import com.hoshino.wenku8reader.ui.settings.CacheActionResult
 import com.hoshino.wenku8reader.ui.settings.SettingsViewModel
@@ -53,7 +52,6 @@ fun MiuixStoragePage(
 ) {
     val rs by vm.ui.collectAsStateWithLifecycle()
     val stats by vm.storageStats.collectAsStateWithLifecycle()
-    val cacheSizes by vm.cacheSizes.collectAsStateWithLifecycle()
     val context = LocalContext.current
     var confirmClearAll by remember { mutableStateOf(false) }
     var confirmCleanupHistory by remember { mutableStateOf(false) }
@@ -97,31 +95,6 @@ fun MiuixStoragePage(
         ) {
             Spacer(Modifier.height(4.dp))
 
-            // 占用合计（与系统设置同口径）
-            MiuixSection(
-                title = stringResource(R.string.settings_cache_storage_title),
-                modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 13.dp),
-            ) {
-                MiuixRow(
-                    title = stringResource(R.string.settings_cache_total_cache),
-                    summary = formatByteSize(stats.cacheDirTotal) + " · " +
-                        stringResource(R.string.settings_cache_total_cache_desc),
-                    icon = Icons.Filled.Storage,
-                )
-                MiuixRowDivider()
-                MiuixRow(
-                    title = stringResource(R.string.settings_cache_total_data),
-                    summary = formatByteSize(stats.dataDirTotal) + " · " +
-                        stringResource(R.string.settings_cache_total_data_desc),
-                )
-                MiuixRowDivider()
-                MiuixRow(
-                    title = stringResource(R.string.settings_cache_code_cache),
-                    summary = formatByteSize(stats.codeCache) + " · " +
-                        stringResource(R.string.settings_cache_code_cache_desc),
-                )
-            }
-
             // 按类型清理
             MiuixSection(
                 title = stringResource(R.string.settings_cache),
@@ -159,18 +132,16 @@ fun MiuixStoragePage(
                 )
             }
 
-            // 网页离线缓存明细 + 上限
+            // 网页离线缓存（合计清理）与上限
             MiuixSection(
                 title = stringResource(R.string.settings_cache_html_detail),
                 modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 13.dp),
             ) {
-                MiuixRow(
+                MiuixClearRow(
                     title = stringResource(R.string.settings_cache_size),
-                    summary = stringResource(
-                        R.string.settings_cache_size_summary,
-                        formatByteSize(stats.htmlCache),
-                        rs.cacheMaxMb,
-                    ),
+                    summary = formatByteSize(stats.htmlCache),
+                    icon = Icons.Filled.Public,
+                    onClear = { vm.clearCache(null) },
                 )
                 val maxOptions = listOf(30, 50, 100, 200, 500)
                 MiuixRowDivider()
@@ -182,14 +153,6 @@ fun MiuixStoragePage(
                     selectedIndex = maxOptions.indexOf(rs.cacheMaxMb).coerceAtLeast(0),
                     onSelected = { index -> vm.setCacheMaxMb(maxOptions[index]) },
                 )
-                CacheCategory.entries.forEach { category ->
-                    MiuixRowDivider()
-                    MiuixClearRow(
-                        title = stringResource(category.labelRes),
-                        summary = formatByteSize(cacheSizes[category.key] ?: 0L),
-                        onClear = { vm.clearCache(category.key) },
-                    )
-                }
             }
 
             // 本地数据与过期清理
@@ -197,12 +160,6 @@ fun MiuixStoragePage(
                 title = stringResource(R.string.settings_cache_reading_data),
                 modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 13.dp),
             ) {
-                MiuixRow(
-                    title = stringResource(R.string.settings_cache_reading_data),
-                    summary = formatByteSize(stats.preferences) + " · " +
-                        stringResource(R.string.settings_cache_reading_data_desc),
-                )
-                MiuixRowDivider()
                 MiuixArrowRow(
                     title = stringResource(R.string.settings_cache_cleanup_reading),
                     summary = stringResource(

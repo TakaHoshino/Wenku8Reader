@@ -3,14 +3,18 @@ package com.hoshino.wenku8reader.ui.miuix
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Download
@@ -25,6 +29,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
@@ -40,7 +45,6 @@ import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.TabRow
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
@@ -172,7 +176,7 @@ fun MiuixSearchPage(
     }
 }
 
-/** 圆角搜索框（miuix `TextField`）+ 作者筛选 + 搜索按钮。 */
+/** HyperOS 胶囊搜索框：内置放大镜 + 输入框 + 「作者」筛选胶囊，点放大镜或键盘搜索键发起搜索。 */
 @Composable
 private fun MiuixSearchRow(
     keyword: String,
@@ -187,40 +191,58 @@ private fun MiuixSearchRow(
             .padding(horizontal = 16.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        TextField(
-            value = keyword,
-            onValueChange = onKeywordChange,
-            modifier = Modifier.weight(1f),
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-        )
-        Spacer(Modifier.width(8.dp))
-        // 作者筛选：miuix 没有 chip，用主题色的胶囊文字表达选中态
-        Text(
-            text = stringResource(R.string.search_by_author),
-            style = MiuixTheme.textStyles.footnote1,
-            color = if (byAuthor) {
-                MiuixTheme.colorScheme.primary
-            } else {
-                MiuixTheme.colorScheme.onSurfaceSecondary
-            },
+        Row(
             modifier = Modifier
-                .clip(RoundedCornerShape(50))
-                .background(
-                    if (byAuthor) {
-                        MiuixTheme.colorScheme.primary.copy(alpha = 0.12f)
-                    } else {
-                        Color.Transparent
-                    },
-                )
-                .clickable { onByAuthorChange(!byAuthor) }
-                .padding(horizontal = 10.dp, vertical = 6.dp),
-        )
-        MiuixIconButton(
-            icon = Icons.Filled.Search,
-            contentDescription = stringResource(R.string.action_search),
-            onClick = onSearch,
-        )
+                .weight(1f)
+                .height(46.dp)
+                .clip(RoundedCornerShape(23.dp))
+                .background(MiuixTheme.colorScheme.surfaceContainerHighest)
+                .padding(start = 6.dp, end = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            MiuixIconButton(
+                icon = Icons.Filled.Search,
+                contentDescription = stringResource(R.string.action_search),
+                onClick = onSearch,
+                modifier = Modifier.size(38.dp),
+            )
+            BasicTextField(
+                value = keyword,
+                onValueChange = onKeywordChange,
+                singleLine = true,
+                textStyle = MiuixTheme.textStyles.body1.copy(
+                    color = MiuixTheme.colorScheme.onSurface,
+                ),
+                cursorBrush = SolidColor(MiuixTheme.colorScheme.primary),
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                keyboardActions = KeyboardActions(onSearch = { onSearch() }),
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(horizontal = 2.dp),
+            )
+            Spacer(Modifier.width(6.dp))
+            // 「作者」筛选：主题色胶囊表达选中态，放在搜索胶囊内部减少外部图标噪音
+            Text(
+                text = stringResource(R.string.search_by_author),
+                style = MiuixTheme.textStyles.footnote1,
+                color = if (byAuthor) {
+                    MiuixTheme.colorScheme.primary
+                } else {
+                    MiuixTheme.colorScheme.onSurfaceSecondary
+                },
+                modifier = Modifier
+                    .clip(RoundedCornerShape(50))
+                    .background(
+                        if (byAuthor) {
+                            MiuixTheme.colorScheme.primary.copy(alpha = 0.14f)
+                        } else {
+                            Color.Transparent
+                        },
+                    )
+                    .clickable { onByAuthorChange(!byAuthor) }
+                    .padding(horizontal = 10.dp, vertical = 6.dp),
+            )
+        }
     }
 }
 

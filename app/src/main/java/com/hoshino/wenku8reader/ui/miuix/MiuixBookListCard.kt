@@ -19,8 +19,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.MenuBook
-import androidx.compose.material.icons.filled.Autorenew
-import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -53,9 +51,11 @@ fun MiuixBookListCard(
         modifier.clickable(onClick = onClick)
     }
     Card(
+        // 横向外边距由所在列表的 contentPadding 统一提供，这里只保留纵向间距：
+        // 否则与已经带 16dp 内边距的列表（如 MIUIX 书架）叠加成 32dp，卡片看起来会比分组卡片窄一截。
         modifier = clickableModifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 6.dp),
+            .padding(vertical = 6.dp),
         cornerRadius = 16.dp,
         insideMargin = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
         colors = CardDefaults.defaultColors(
@@ -88,41 +88,29 @@ fun MiuixBookListCard(
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
-                if (book.author.isNotBlank() || book.status.isNotBlank()) {
+                if (book.author.isNotBlank()) {
                     Spacer(Modifier.height(4.dp))
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(5.dp),
-                    ) {
-                        if (book.author.isNotBlank()) {
-                            Text(
-                                text = book.author,
-                                style = MiuixTheme.textStyles.footnote1,
-                                color = MiuixTheme.colorScheme.primary,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.weight(1f, fill = false),
-                            )
-                        }
-                        if (book.status.isNotBlank()) {
-                            val complete = book.status.contains("已完结") || book.status == "完结"
-                            Icon(
-                                imageVector = if (complete) Icons.Filled.CheckCircle else Icons.Filled.Autorenew,
-                                contentDescription = book.status,
-                                tint = MiuixTheme.colorScheme.primary,
-                                modifier = Modifier.size(14.dp),
-                            )
-                        }
-                    }
+                    Text(
+                        text = book.author,
+                        style = MiuixTheme.textStyles.footnote1,
+                        // 作者用中性次要色，不再跟主题蓝状态图标混在一起（避免看成“作者认证”）
+                        color = MiuixTheme.colorScheme.onSurfaceSecondary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
                 val date = formatBookDate(book.lastUpdate)
                 val wordCount = formatBookWordCount(book.wordCount)
-                if (date.isNotBlank() || wordCount.isNotBlank()) {
+                if (date.isNotBlank() || wordCount.isNotBlank() || book.status.isNotBlank()) {
                     Spacer(Modifier.height(5.dp))
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
+                        if (book.status.isNotBlank()) {
+                            // 连载/完结用文字小胶囊表达（参照 SukiSU-Nova 的 StatusTag 思路）
+                            MiuixStatusTag(book.status)
+                        }
                         if (date.isNotBlank()) {
                             Icon(
                                 imageVector = Icons.Filled.Schedule,
@@ -231,4 +219,24 @@ fun MiuixBookListCardPlaceholder(modifier: Modifier = Modifier) {
             }
         }
     }
+}
+
+/** 书籍连载/完结文字胶囊：连载用主题色浅底，完结用中性灰底，弱于主按钮但一眼可读。 */
+@Composable
+private fun MiuixStatusTag(status: String) {
+    val complete = status.contains("已完结") || status == "完结"
+    val bg = if (complete) MiuixTheme.colorScheme.surfaceContainerHighest
+        else MiuixTheme.colorScheme.primary.copy(alpha = 0.14f)
+    val fg = if (complete) MiuixTheme.colorScheme.onSurfaceSecondary
+        else MiuixTheme.colorScheme.primary
+    Text(
+        text = status,
+        style = MiuixTheme.textStyles.footnote2,
+        color = fg,
+        maxLines = 1,
+        modifier = Modifier
+            .clip(RoundedCornerShape(6.dp))
+            .background(bg)
+            .padding(horizontal = 6.dp, vertical = 1.dp),
+    )
 }

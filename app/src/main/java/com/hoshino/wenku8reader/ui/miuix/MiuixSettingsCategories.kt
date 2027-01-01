@@ -302,18 +302,12 @@ fun MiuixExperimentalPage(
             MiuixRowDivider()
             // 账户登录：同样是通用实验功能，且**依赖多书架**（状态机见 AccountOps，有单测）
             MiuixSwitchRow(
-                title = stringResource(R.string.settings_account_login),
+                title = stringResource(R.string.settings_account_login_unavailable),
                 summary = stringResource(R.string.settings_account_login_summary),
                 icon = Icons.Filled.AccountCircle,
-                checked = rs.accountLoginEnabled,
-                enabled = rs.experimentalEnabled,
-                onCheckedChange = {
-                    when (accountSwitchAction(rs.multiShelfEnabled, rs.accountLoginEnabled)) {
-                        AccountSwitchAction.EnableAccount -> vm.setAccountLoginEnabled(true)
-                        AccountSwitchAction.DisableAccount -> vm.setAccountLoginEnabled(false)
-                        AccountSwitchAction.AskShelfPrerequisite -> askShelfPrerequisite = true
-                    }
-                },
+                checked = false,
+                enabled = false,
+                onCheckedChange = {},
             )
         }
     }

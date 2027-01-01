@@ -393,7 +393,10 @@ internal fun MiuixSearchBody(ui: ExploreUiState, onOpenBook: (Int) -> Unit) {
             modifier = Modifier.padding(16.dp),
         )
 
-        ui.results.isNotEmpty() -> LazyColumn(Modifier.fillMaxSize()) {
+        ui.results.isNotEmpty() -> LazyColumn(
+            Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(horizontal = 16.dp),
+        ) {
             items(ui.results, key = { it.id }) { result ->
                 MiuixBookListCard(
                     book = result,

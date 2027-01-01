@@ -36,6 +36,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
@@ -44,7 +45,9 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.hoshino.wenku8reader.R
 import com.hoshino.wenku8reader.ui.AppViewModelProvider
 import com.hoshino.wenku8reader.ui.components.ExpressiveToggleGroup
+import com.hoshino.wenku8reader.ui.components.ExpressiveLargeTopAppBar
 import com.hoshino.wenku8reader.ui.components.ExpressiveTopAppBar
+import com.hoshino.wenku8reader.ui.components.rememberExpressiveScrollBehavior
 import com.hoshino.wenku8reader.ui.components.ExpressiveScaffold
 import com.hoshino.wenku8reader.ui.shelf.ShelfUpdateButton
 
@@ -83,11 +86,13 @@ fun ExplorePage(
     LaunchedEffect(Unit) { vm.loadHomeOnce() }
     LaunchedEffect(mode) { if (mode == ExploreMode.TAGS) vm.loadTags() }
 
-    // 静态顶栏（64dp）：去掉折叠顶栏的逐帧布局级联，滚动更顺滑
+    // 可折叠大顶栏（与 SukiSU-Nova 同一 M3 LargeFlexibleTopAppBar）：展开为大标题，下滑收起
+    val topBarScrollBehavior = rememberExpressiveScrollBehavior()
     ExpressiveScaffold(
         topBar = {
-            ExpressiveTopAppBar(
+            ExpressiveLargeTopAppBar(
                 title = stringResource(R.string.app_name),
+                scrollBehavior = topBarScrollBehavior,
                 actions = {
                     IconButton(onClick = onOpenDownloads) {
                         Icon(
@@ -110,7 +115,8 @@ fun ExplorePage(
         Column(
             Modifier
                 .fillMaxSize()
-                .padding(inner),
+                .padding(inner)
+                .nestedScroll(topBarScrollBehavior.nestedScrollConnection),
         ) {
             SearchRow(
                 keyword = keyword,

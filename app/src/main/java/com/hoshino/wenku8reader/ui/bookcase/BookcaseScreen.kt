@@ -29,6 +29,10 @@ import androidx.compose.material.icons.automirrored.filled.Sort
 import androidx.compose.material.icons.automirrored.filled.LibraryBooks
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Download
+import com.hoshino.wenku8reader.ui.components.rememberExpressiveScrollBehavior
+import com.hoshino.wenku8reader.ui.components.ExpressiveLargeTopAppBar
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.IosShare
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.SwapVert
@@ -139,35 +143,54 @@ fun BookcasePage(
     var removingSiteEntry by remember { mutableStateOf<BookcaseEntry?>(null) }
 
     // 静态顶栏（64dp）：去掉折叠顶栏的逐帧布局级联，滚动更顺滑
+    val bookcaseScrollBehavior = rememberExpressiveScrollBehavior()
     ExpressiveScaffold(
         topBar = {
-            ExpressiveTopAppBar(
+            ExpressiveLargeTopAppBar(
                 title = stringResource(R.string.bookcase_title),
+                scrollBehavior = bookcaseScrollBehavior,
                 actions = {
-                    // 书架备份（导出/导入合并入口）：点开后选择动作
-                    IconButton(onClick = { showBackupDialog = true }) {
-                        Icon(
-                            Icons.Filled.IosShare,
-                            contentDescription = stringResource(R.string.bookcase_backup_shelves),
-                        )
-                    }
-                    // 管理书架只属于多书架模式：关闭时顶栏与当前版本逐像素一致
-                    if (ui.multiShelfEnabled) {
-                        IconButton(onClick = onOpenShelfManage) {
-                            Icon(
-                                Icons.AutoMirrored.Filled.LibraryBooks,
-                                contentDescription = stringResource(R.string.bookcase_manage_shelves),
-                            )
-                        }
-                    }
-                    IconButton(onClick = onOpenStats) {
-                        Icon(Icons.Filled.CalendarMonth, contentDescription = stringResource(R.string.action_stats))
-                    }
+                    // MD3 书架顶栏同步收纳：保留高频「刷新」，其余进 ⋮ 菜单（LargeFlexible 顶栏留给标题空间）
                     IconButton(onClick = { vm.load() }) {
                         Icon(Icons.Filled.Refresh, contentDescription = stringResource(R.string.action_refresh))
                     }
-                    IconButton(onClick = onOpenDownloads) {
-                        Icon(Icons.Filled.Download, contentDescription = stringResource(R.string.action_downloads))
+                    var moreMenu by remember { mutableStateOf(false) }
+                    Box {
+                        IconButton(onClick = { moreMenu = true }) {
+                            Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.action_more))
+                        }
+                        DropdownMenu(expanded = moreMenu, onDismissRequest = { moreMenu = false }) {
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.bookcase_backup_shelves)) },
+                                onClick = {
+                                    moreMenu = false
+                                    showBackupDialog = true
+                                },
+                            )
+                            if (ui.multiShelfEnabled) {
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.bookcase_manage_shelves)) },
+                                    onClick = {
+                                        moreMenu = false
+                                        onOpenShelfManage()
+                                    },
+                                )
+                            }
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.action_stats)) },
+                                onClick = {
+                                    moreMenu = false
+                                    onOpenStats()
+                                },
+                            )
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.action_downloads)) },
+                                onClick = {
+                                    moreMenu = false
+                                    onOpenDownloads()
+                                },
+                            )
+                        }
                     }
                 },
                 windowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
@@ -206,7 +229,7 @@ fun BookcasePage(
             )
 
             else -> LazyColumn(
-                Modifier
+                Modifier.nestedScroll(bookcaseScrollBehavior.nestedScrollConnection)
                     .fillMaxSize()
                     .padding(inner),
             ) {

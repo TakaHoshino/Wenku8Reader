@@ -18,8 +18,8 @@ ksp = "2.3.12"
 
 # Compose：BOM 统一 ui/foundation 系列；material3 单列（BOM 内的 1.4.0 没有可用的
 # MaterialExpressiveTheme，本工程整体用 M3 Expressive 设计语言）
-composeBom = "2026.05.01"
-material3 = "1.5.0-alpha18"
+composeBom = "2026.09.00"
+material3 = "1.5.0"
 
 coreKtx = "1.18.0"
 activityCompose = "1.13.0"
@@ -29,7 +29,7 @@ navigation = "2.8.0"
 room = "2.7.2"
 datastore = "1.2.1"
 
-miuix = "0.9.1"
+miuix = "0.9.4"
 
 coroutines = "1.9.0"
 okhttp = "4.12.0"

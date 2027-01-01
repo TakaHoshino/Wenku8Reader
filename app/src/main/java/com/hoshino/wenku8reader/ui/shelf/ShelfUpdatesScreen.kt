@@ -38,6 +38,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -157,10 +158,12 @@ private fun MaterialShelfUpdatesContent(
     onRefresh: () -> Unit,
     onOpenBook: (Int) -> Unit,
 ) {
+    val updatesScrollBehavior = com.hoshino.wenku8reader.ui.components.rememberExpressiveScrollBehavior()
     ExpressiveScaffold(
         topBar = {
-            ExpressiveTopAppBar(
+            com.hoshino.wenku8reader.ui.components.ExpressiveLargeTopAppBar(
                 title = stringResource(R.string.shelf_updates_title),
+                scrollBehavior = updatesScrollBehavior,
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(
@@ -188,7 +191,10 @@ private fun MaterialShelfUpdatesContent(
     ) { inner ->
         UpdatesList(
             ui = ui,
-            modifier = Modifier.fillMaxSize().padding(inner),
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(inner)
+                .nestedScroll(updatesScrollBehavior.nestedScrollConnection),
             onOpenBook = onOpenBook,
         )
     }
@@ -262,6 +268,8 @@ private fun UpdatesList(
                         book = entry.book,
                         onClick = { onOpenBook(entry.book.id) },
                         footer = footer,
+                        // 卡片自身不带横向外边距，这里补齐 16dp（与 Material 版卡片对齐）
+                        modifier = Modifier.padding(horizontal = 16.dp),
                     )
                 } else {
                     BookListCard(

@@ -7,6 +7,12 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import top.yukonga.miuix.kmp.basic.BasicComponent
+import top.yukonga.miuix.kmp.basic.ListPopupColumn
+import top.yukonga.miuix.kmp.basic.ListPopupDefaults
+import top.yukonga.miuix.kmp.basic.PopupPositionProvider
+import top.yukonga.miuix.kmp.overlay.OverlayListPopup
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -26,7 +32,7 @@ import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.automirrored.filled.LibraryBooks
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Download
-import androidx.compose.material.icons.filled.IosShare
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.SwapVert
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -125,35 +131,59 @@ fun MiuixBookcasePage(
     MiuixPage(
         title = stringResource(R.string.bookcase_title),
         actions = {
-            // 书架备份（导出/导入合并入口）：点开后选择动作
-            MiuixIconButton(
-                icon = Icons.Filled.IosShare,
-                contentDescription = stringResource(R.string.bookcase_backup_shelves),
-                onClick = { showBackupDialog = true },
-            )
-            // 管理书架只属于多书架模式：关闭时顶栏与本功能上线前一致
-            if (ui.multiShelfEnabled) {
-                MiuixIconButton(
-                    icon = Icons.AutoMirrored.Filled.LibraryBooks,
-                    contentDescription = stringResource(R.string.bookcase_manage_shelves),
-                    onClick = onOpenShelfManage,
-                )
-            }
-            MiuixIconButton(
-                icon = Icons.Filled.CalendarMonth,
-                contentDescription = stringResource(R.string.action_stats),
-                onClick = onOpenStats,
-            )
+            // 顶栏只留高频「刷新」，备份/书架管理/统计/下载收进右上角 ⋮（HyperOS 顶栏一般不超过 2~3 个图标）
             MiuixIconButton(
                 icon = Icons.Filled.Refresh,
                 contentDescription = stringResource(R.string.action_refresh),
                 onClick = { vm.load() },
             )
-            MiuixIconButton(
-                icon = Icons.Filled.Download,
-                contentDescription = stringResource(R.string.action_downloads),
-                onClick = onOpenDownloads,
-            )
+            var showMoreMenu by remember { mutableStateOf(false) }
+            Box {
+                MiuixIconButton(
+                    icon = Icons.Filled.MoreVert,
+                    contentDescription = stringResource(R.string.action_more),
+                    onClick = { showMoreMenu = true },
+                )
+                OverlayListPopup(
+                    show = showMoreMenu,
+                    popupPositionProvider = ListPopupDefaults.dropdownPositionProvider(),
+                    alignment = PopupPositionProvider.Align.TopEnd,
+                    onDismissRequest = { showMoreMenu = false },
+                ) {
+                    ListPopupColumn {
+                        BasicComponent(
+                            title = stringResource(R.string.bookcase_backup_shelves),
+                            onClick = {
+                                showMoreMenu = false
+                                showBackupDialog = true
+                            },
+                        )
+                        if (ui.multiShelfEnabled) {
+                            BasicComponent(
+                                title = stringResource(R.string.bookcase_manage_shelves),
+                                onClick = {
+                                    showMoreMenu = false
+                                    onOpenShelfManage()
+                                },
+                            )
+                        }
+                        BasicComponent(
+                            title = stringResource(R.string.action_stats),
+                            onClick = {
+                                showMoreMenu = false
+                                onOpenStats()
+                            },
+                        )
+                        BasicComponent(
+                            title = stringResource(R.string.action_downloads),
+                            onClick = {
+                                showMoreMenu = false
+                                onOpenDownloads()
+                            },
+                        )
+                    }
+                }
+            }
         },
     ) { inner ->
         when {
@@ -441,3 +471,4 @@ private fun MiuixBookCard(
         },
     )
 }
+

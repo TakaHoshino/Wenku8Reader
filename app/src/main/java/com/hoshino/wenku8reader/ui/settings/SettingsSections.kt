@@ -306,17 +306,12 @@ internal fun ExperimentalSection(
                 // 点在"多书架未开"时先弹前置依赖确认；状态机在 AccountOps 里（有单测）。
                 SegmentedSwitchItem(
                     icon = Icons.Filled.AccountCircle,
-                    title = stringResource(R.string.settings_account_login),
+                    title = stringResource(R.string.settings_account_login_unavailable),
                     summary = stringResource(R.string.settings_account_login_summary),
-                    checked = rs.accountLoginEnabled,
-                    enabled = rs.experimentalEnabled,
-                    onCheckedChange = {
-                        when (accountSwitchAction(rs.multiShelfEnabled, rs.accountLoginEnabled)) {
-                            AccountSwitchAction.EnableAccount -> vm.setAccountLoginEnabled(true)
-                            AccountSwitchAction.DisableAccount -> vm.setAccountLoginEnabled(false)
-                            AccountSwitchAction.AskShelfPrerequisite -> askShelfPrerequisite = true
-                        }
-                    },
+                    // 当前版本不可用：固定显示关闭且禁用，不可点开
+                    checked = false,
+                    enabled = false,
+                    onCheckedChange = {},
                 )
             },
             // 说明：这里**不再**放「悬浮底栏 / 液态玻璃」两个开关。

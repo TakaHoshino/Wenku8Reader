@@ -57,6 +57,8 @@ private val LocalSegmentedSlot = compositionLocalOf<SegmentedSlot?> { null }
  * 圆角与项间缝隙交给官方 token（[ListItemDefaults.segmentedShapes] /
  * [ListItemDefaults.SegmentedGap]）；[SegmentedListItem] 只需知道"这一项在组里的下标"。
  */
+internal val LocalExpressivePageTitle = androidx.compose.runtime.staticCompositionLocalOf { "" }
+
 @Composable
 fun SegmentedColumn(
     modifier: Modifier = Modifier,
@@ -67,7 +69,7 @@ fun SegmentedColumn(
 
 
     Column(modifier = modifier) {
-        if (title.isNotEmpty()) {
+        if (title.isNotEmpty() && title != LocalExpressivePageTitle.current) {
             Text(
                 text = title,
                 style = MaterialTheme.typography.titleSmallEmphasized,

@@ -93,10 +93,15 @@ fun SettingsPage(
     LaunchedEffect(Unit) {
         updateCenter.notices.collect { msg -> android.widget.Toast.makeText(context, msg, android.widget.Toast.LENGTH_SHORT).show() }
     }
-    // 静态顶栏（64dp）：去掉折叠顶栏的逐帧布局级联，滚动更顺滑
+    // 可折叠大顶栏（M3 LargeFlexibleTopAppBar）：下滑收起为紧凑小顶栏
+    val topBarScrollBehavior = rememberExpressiveScrollBehavior()
     ExpressiveScaffold(
         topBar = {
-            TopBar(onOpenDownloads = onOpenDownloads)
+            ExpressiveLargeTopAppBar(
+                title = stringResource(R.string.tab_settings),
+                scrollBehavior = topBarScrollBehavior,
+                windowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
+            )
         },
         contentWindowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
     ) { inner ->
@@ -104,8 +109,12 @@ fun SettingsPage(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(inner)
+                .nestedScroll(topBarScrollBehavior.nestedScrollConnection)
                 .verticalScroll(rememberScrollState()),
         ) {
+            androidx.compose.runtime.CompositionLocalProvider(
+                com.hoshino.wenku8reader.ui.components.LocalExpressivePageTitle provides stringResource(R.string.tab_settings),
+            ) {
             // 账号（说明性） + 各分类入口
             AccountSection(rs = rs, vm = vm, onOpenAccount = onOpenAccount)
             CategoryEntriesSection(
@@ -118,6 +127,7 @@ fun SettingsPage(
                 onOpenStorageSettings = onOpenStorageSettings,
                 onOpenAbout = onOpenAbout,
             )
+            }
 
             Spacer(Modifier.height(24.dp))
         }
@@ -267,7 +277,9 @@ private fun CategoryPageScaffold(
                 .verticalScroll(rememberScrollState()),
         ) {
             Spacer(Modifier.height(4.dp))
-            content()
+            androidx.compose.runtime.CompositionLocalProvider(
+                com.hoshino.wenku8reader.ui.components.LocalExpressivePageTitle provides title,
+            ) { content() }
             Spacer(Modifier.height(24.dp))
         }
     }
@@ -344,25 +356,6 @@ fun ExperimentalSettingsPage(
 // ------------------------------------------------------------------ //
 // 顶栏 / 缓存管理
 // ------------------------------------------------------------------ //
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun TopBar(
-    onOpenDownloads: () -> Unit,
-) {
-    ExpressiveTopAppBar(
-        title = stringResource(R.string.tab_settings),
-        actions = {
-            IconButton(onClick = onOpenDownloads) {
-                Icon(
-                    Icons.Filled.Download,
-                    contentDescription = stringResource(R.string.action_downloads),
-                )
-            }
-        },
-        windowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
-    )
-}
 
 
 /**
