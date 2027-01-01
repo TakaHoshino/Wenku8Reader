@@ -5,9 +5,14 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import top.yukonga.miuix.kmp.basic.BasicComponent
+import top.yukonga.miuix.kmp.basic.ListPopupColumn
+import top.yukonga.miuix.kmp.basic.ListPopupDefaults
+import top.yukonga.miuix.kmp.basic.PopupPositionProvider
+import top.yukonga.miuix.kmp.overlay.OverlayListPopup
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -27,8 +32,7 @@ import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.automirrored.filled.LibraryBooks
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Download
-import androidx.compose.material.icons.filled.FileOpen
-import androidx.compose.material.icons.filled.IosShare
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.SwapVert
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -45,7 +49,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -55,11 +58,9 @@ import com.hoshino.wenku8reader.ui.AppViewModelProvider
 import com.hoshino.wenku8reader.ui.bookcase.BookcaseEntry
 import com.hoshino.wenku8reader.ui.bookcase.BookcaseSortType
 import com.hoshino.wenku8reader.ui.bookcase.BookcaseViewModel
-import com.hoshino.wenku8reader.ui.common.CoverImage
 import com.hoshino.wenku8reader.ui.common.readTextFromUri
 import com.hoshino.wenku8reader.ui.common.saveTextToUri
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.CardDefaults
+import com.hoshino.wenku8reader.data.BookListInfo
 import top.yukonga.miuix.kmp.basic.LinearProgressIndicator
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -119,6 +120,8 @@ fun MiuixBookcasePage(
             pendingImportText = text
         }
     }
+    // 导出/导入合并为一个"书架备份"入口：点开先选动作
+    var showBackupDialog by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { vm.load() }
 
     var movingEntry by remember { mutableStateOf<BookcaseEntry?>(null) }
@@ -128,47 +131,59 @@ fun MiuixBookcasePage(
     MiuixPage(
         title = stringResource(R.string.bookcase_title),
         actions = {
-            MiuixIconButton(
-                icon = Icons.Filled.IosShare,
-                contentDescription = stringResource(R.string.bookcase_export_shelves),
-                onClick = {
-                    val stamp = LocalDateTime.now()
-                        .format(DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss"))
-                    exportLauncher.launch("wenku8-shelf-$stamp.json")
-                },
-            )
-            MiuixIconButton(
-                icon = Icons.Filled.FileOpen,
-                contentDescription = stringResource(R.string.bookcase_import_shelves),
-                onClick = {
-                    importLauncher.launch(
-                        arrayOf("application/json", "text/plain", "application/octet-stream"),
-                    )
-                },
-            )
-            // 管理书架只属于多书架模式：关闭时顶栏与本功能上线前一致
-            if (ui.multiShelfEnabled) {
-                MiuixIconButton(
-                    icon = Icons.AutoMirrored.Filled.LibraryBooks,
-                    contentDescription = stringResource(R.string.bookcase_manage_shelves),
-                    onClick = onOpenShelfManage,
-                )
-            }
-            MiuixIconButton(
-                icon = Icons.Filled.CalendarMonth,
-                contentDescription = stringResource(R.string.action_stats),
-                onClick = onOpenStats,
-            )
+            // 顶栏只留高频「刷新」，备份/书架管理/统计/下载收进右上角 ⋮（HyperOS 顶栏一般不超过 2~3 个图标）
             MiuixIconButton(
                 icon = Icons.Filled.Refresh,
                 contentDescription = stringResource(R.string.action_refresh),
                 onClick = { vm.load() },
             )
-            MiuixIconButton(
-                icon = Icons.Filled.Download,
-                contentDescription = stringResource(R.string.action_downloads),
-                onClick = onOpenDownloads,
-            )
+            var showMoreMenu by remember { mutableStateOf(false) }
+            Box {
+                MiuixIconButton(
+                    icon = Icons.Filled.MoreVert,
+                    contentDescription = stringResource(R.string.action_more),
+                    onClick = { showMoreMenu = true },
+                )
+                OverlayListPopup(
+                    show = showMoreMenu,
+                    popupPositionProvider = ListPopupDefaults.dropdownPositionProvider(),
+                    alignment = PopupPositionProvider.Align.TopEnd,
+                    onDismissRequest = { showMoreMenu = false },
+                ) {
+                    ListPopupColumn {
+                        BasicComponent(
+                            title = stringResource(R.string.bookcase_backup_shelves),
+                            onClick = {
+                                showMoreMenu = false
+                                showBackupDialog = true
+                            },
+                        )
+                        if (ui.multiShelfEnabled) {
+                            BasicComponent(
+                                title = stringResource(R.string.bookcase_manage_shelves),
+                                onClick = {
+                                    showMoreMenu = false
+                                    onOpenShelfManage()
+                                },
+                            )
+                        }
+                        BasicComponent(
+                            title = stringResource(R.string.action_stats),
+                            onClick = {
+                                showMoreMenu = false
+                                onOpenStats()
+                            },
+                        )
+                        BasicComponent(
+                            title = stringResource(R.string.action_downloads),
+                            onClick = {
+                                showMoreMenu = false
+                                onOpenDownloads()
+                            },
+                        )
+                    }
+                }
+            }
         },
     ) { inner ->
         when {
@@ -302,6 +317,38 @@ fun MiuixBookcasePage(
         )
     }
 
+    // 书架备份选择：导出 / 导入（合并后的单入口）
+    if (showBackupDialog) {
+        WindowDialog(
+            show = true,
+            title = stringResource(R.string.bookcase_backup_title),
+            onDismissRequest = { showBackupDialog = false },
+        ) {
+            Column {
+                BackupOptionRow(stringResource(R.string.bookcase_backup_export)) {
+                    showBackupDialog = false
+                    val stamp = LocalDateTime.now()
+                        .format(DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss"))
+                    exportLauncher.launch("wenku8-shelf-$stamp.json")
+                }
+                MiuixRowDivider()
+                BackupOptionRow(stringResource(R.string.bookcase_backup_import)) {
+                    showBackupDialog = false
+                    // */* 兜底：部分文件管理器（HyperOS/模拟器）不给 .json 标 MIME，
+                    // 只留 json/text/八进制过滤时导出的文件会灰掉选不中
+                    importLauncher.launch(
+                        arrayOf(
+                            "application/json",
+                            "text/plain",
+                            "application/octet-stream",
+                            "*/*",
+                        ),
+                    )
+                }
+            }
+        }
+    }
+
     removingSiteEntry?.let { entry ->
         WindowDialog(
             show = true,
@@ -363,10 +410,21 @@ private fun MiuixShelfSwitcherRow(
     }
 }
 
-/**
- * 单本书卡片：封面 + 书名/作者 + 已读进度。
- * 用 miuix 的 `Card` + `LinearProgressIndicator`，文字走 `MiuixTheme.textStyles`。
- */
+/** 备份对话框里的一行选项（导出 / 导入）。 */
+@Composable
+private fun BackupOptionRow(label: String, onClick: () -> Unit) {
+    Text(
+        text = label,
+        style = MiuixTheme.textStyles.footnote1,
+        color = MiuixTheme.colorScheme.onSurface,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+    )
+}
+
 @Composable
 private fun MiuixBookCard(
     entry: BookcaseEntry,
@@ -374,67 +432,43 @@ private fun MiuixBookCard(
     onLongPress: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Card(
-        // miuix 的 Card 没有 onLongClick：点击与长按都放在外层 modifier 上。
-        // 这里**不能**再给 Card 传 onClick——两者会各自响应，长按还会先触发一次打开详情。
-        modifier = modifier
-            .fillMaxWidth()
-            .combinedClickable(
-                onClick = { onOpenBook(entry.bookId) },
-                onLongClick = onLongPress,
-            ),
-        cornerRadius = 16.dp,
-        insideMargin = PaddingValues(12.dp),
-        colors = CardDefaults.defaultColors(
-            color = MiuixTheme.colorScheme.surfaceContainer,
-            contentColor = MiuixTheme.colorScheme.onSurfaceContainer,
-        ),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            CoverImage(
-                url = entry.coverUrl,
-                width = 64.dp,
-                height = 92.dp,
-                contentDescription = entry.title,
-                cornerRadius = 8.dp,
-            )
-            Spacer(Modifier.width(12.dp))
-            Column(Modifier.weight(1f)) {
-                Text(
-                    text = entry.title,
-                    style = MiuixTheme.textStyles.title3,
-                    color = MiuixTheme.colorScheme.onSurfaceContainer,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
+    val book = BookListInfo(
+        id = entry.bookId,
+        name = entry.title,
+        coverUrl = entry.coverUrl,
+        author = entry.author,
+        status = entry.status,
+        lastUpdate = entry.lastUpdate,
+        wordCount = entry.wordCountText.ifBlank {
+            if (entry.wordCount > 0) entry.wordCount.toString() else ""
+        },
+        description = entry.description,
+    )
+    MiuixBookListCard(
+        book = book,
+        onClick = { onOpenBook(entry.bookId) },
+        onLongClick = onLongPress,
+        modifier = modifier,
+        footer = if (entry.progressTotal > 0) {
+            {
+                LinearProgressIndicator(
+                    progress = entry.progress,
+                    modifier = Modifier.fillMaxWidth(),
                 )
-                if (entry.author.isNotBlank()) {
-                    Spacer(Modifier.height(2.dp))
-                    Text(
-                        text = entry.author,
-                        style = MiuixTheme.textStyles.footnote1,
-                        color = MiuixTheme.colorScheme.primary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-                if (entry.progressTotal > 0) {
-                    Spacer(Modifier.height(8.dp))
-                    LinearProgressIndicator(
-                        progress = entry.progress,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                    Spacer(Modifier.height(4.dp))
-                    Text(
-                        text = stringResource(
-                            R.string.bookcase_read_chapters,
-                            entry.readCount,
-                            entry.progressTotal,
-                        ),
-                        style = MiuixTheme.textStyles.footnote2,
-                        color = MiuixTheme.colorScheme.onSurfaceSecondary,
-                    )
-                }
+                Spacer(Modifier.height(3.dp))
+                Text(
+                    text = stringResource(
+                        R.string.bookcase_read_chapters,
+                        entry.readCount,
+                        entry.progressTotal,
+                    ),
+                    style = MiuixTheme.textStyles.footnote2,
+                    color = MiuixTheme.colorScheme.onSurfaceSecondary,
+                )
             }
-        }
-    }
+        } else {
+            null
+        },
+    )
 }
+

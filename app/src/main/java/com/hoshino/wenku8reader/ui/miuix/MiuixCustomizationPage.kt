@@ -49,7 +49,6 @@ import com.hoshino.wenku8reader.ui.settings.SettingsViewModel
 import java.io.File
 import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
-import top.yukonga.miuix.kmp.basic.TabRow
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -221,13 +220,15 @@ fun MiuixCustomizationPage(
                 Spacer(Modifier.height(13.dp))
                 // 字体：HyperOS 的分段控件
                 MiuixSection(title = stringResource(R.string.settings_font)) {
-                    TabRow(
+                    MiuixSegmentedRow(
                         tabs = FONT_OPTIONS.map { stringResource(it.second) },
-                        selectedTabIndex = FONT_OPTIONS
+                        selectedIndex = FONT_OPTIONS
                             .indexOfFirst { it.first == rs.fontFamily }
                             .coerceAtLeast(0),
-                        onTabSelected = { index -> vm.setFontFamily(FONT_OPTIONS[index].first) },
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+                        onSelected = { index -> vm.setFontFamily(FONT_OPTIONS[index].first) },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 10.dp),
                     )
                 }
 

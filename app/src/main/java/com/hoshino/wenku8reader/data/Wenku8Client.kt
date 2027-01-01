@@ -716,8 +716,19 @@ class Wenku8Client(
         if (m != null) {
             val id = m.groupValues[1].toIntOrNull() ?: return emptyList()
             val info = Parsers.parseBookInfo(html, id)
-            // 单结果重定向：从详情页带上封面 URL（与列表页一致展示封面）
-            return listOf(SearchResult(id, info.title, info.coverUrl))
+            // 单结果重定向：列表卡片直接带上详情页已经给出的全部副信息。
+            return listOf(
+                SearchResult(
+                    id = id,
+                    name = info.title,
+                    coverUrl = info.coverUrl,
+                    author = info.author,
+                    status = info.status,
+                    lastUpdate = info.lastUpdate,
+                    wordCount = info.wordCount,
+                    description = info.description,
+                )
+            )
         }
         return Parsers.parseSearchResults(html)
     }
@@ -846,6 +857,17 @@ class Wenku8Client(
         }?.takeIf { it.isNotBlank() } ?: ""
         return info.copy(description = description)
     }
+
+    /** 轻量更新检查：只取当前元数据的最后更新日期，不走详情页缓存或简介接口。 */
+    internal suspend fun currentBookUpdate(id: Int): String? =
+        appApiGet("action=book&do=meta&aid=$id&t=0")
+            ?.let { AppParsers.parseAppBookInfo(it, id)?.lastUpdate }
+
+    /** 目录最后一个章节（cid 全书递增）；判定有更新后用于取最新章节标题。 */
+    internal suspend fun currentBookChapterHead(id: Int): Chapter? =
+        appApiGet("action=book&do=list&aid=$id&t=0")
+            ?.let { AppParsers.parseAppVolumes(it) }
+            ?.lastOrNull()?.chapters?.lastOrNull()
 
     private suspend fun appApiVolumes(bookId: Int): List<Volume>? {
         val list = appApiGet("action=book&do=list&aid=$bookId&t=0") ?: return null

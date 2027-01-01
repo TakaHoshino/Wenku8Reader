@@ -56,6 +56,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.Dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -87,6 +88,8 @@ import com.hoshino.wenku8reader.ui.settings.NetworkSettingsPage
 import com.hoshino.wenku8reader.ui.settings.UpdateSettingsPage
 import com.hoshino.wenku8reader.ui.settings.ExperimentalSettingsPage
 import com.hoshino.wenku8reader.ui.shelf.ShelfManageScreen
+import com.hoshino.wenku8reader.ui.shelf.ShelfUpdatesScreen
+import com.hoshino.wenku8reader.ui.shelf.ShelfUpdatesViewModel
 import com.hoshino.wenku8reader.ui.account.AccountScreen
 import com.hoshino.wenku8reader.ui.settings.StorageSettingsPage
 import com.hoshino.wenku8reader.ui.stats.ReadingStatsScreen
@@ -182,6 +185,22 @@ fun MainScaffold() {
     // 2) 消费者（底栏）必须留在被录制层**之外**，否则同样会自我引用。
     val backdrop = rememberLayerBackdrop()
     val updateState by container.updateCenter.state.collectAsStateWithLifecycle()
+
+    // 书架更新通知：容器级共享 VM（探索页红点 + 通知页共用同一份状态）。
+    // 回到前台时按 6 小时去抖自动检查（VM 内部节流）。
+    val shelfUpdatesVm: ShelfUpdatesViewModel = viewModel(factory = AppViewModelProvider.Factory)
+    val shelfUpdatesUi by shelfUpdatesVm.ui.collectAsStateWithLifecycle()
+    val lifecycleOwner = androidx.compose.ui.platform.LocalLifecycleOwner.current
+    androidx.compose.runtime.DisposableEffect(lifecycleOwner) {
+        val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+            if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
+                shelfUpdatesVm.onForeground()
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
     LaunchedEffect(Unit) {
         delay(STARTUP_UPDATE_CHECK_DELAY_MS)
         // 必须读取**最新**的设置值：原实现在此读取的是 LaunchedEffect(Unit) 首次组合时
@@ -305,6 +324,10 @@ fun MainScaffold() {
                     onOpenUpdate = { nav.navigate(Routes.SETTINGS_UPDATE) },
                     onOpenExperimental = { nav.navigate(Routes.SETTINGS_EXPERIMENTAL) },
                     onOpenAccount = { nav.navigate(Routes.ACCOUNT) { launchSingleTop = true } },
+                    onOpenUpdates = {
+                        nav.navigate(Routes.SHELF_UPDATES) { launchSingleTop = true }
+                    },
+                    unreadUpdates = shelfUpdatesUi.unreadCount,
                 )
             }
             composable(
@@ -405,6 +428,13 @@ fun MainScaffold() {
                 } else {
                     ShelfManageScreen(onBack = { nav.popBackStack() })
                 }
+            }
+            composable(Routes.SHELF_UPDATES) {
+                ShelfUpdatesScreen(
+                    onBack = { nav.popBackStack() },
+                    onOpenBook = { id -> nav.navigate(Routes.detail(id)) },
+                    vm = shelfUpdatesVm,
+                )
             }
             composable(Routes.ACCOUNT) {
                 // 与设置页同一口径：MIUIX 走完全独立的 miuix 实现，只共用 ViewModel
@@ -552,6 +582,8 @@ private fun MainPagerScreen(
     onOpenExperimental: () -> Unit,
     onOpenShelfManage: () -> Unit,
     onOpenAccount: () -> Unit,
+    onOpenUpdates: () -> Unit = {},
+    unreadUpdates: Int = 0,
 ) {
     CompositionLocalProvider(LocalFloatingBarInset provides floatingBarInset) {
     HorizontalPager(
@@ -570,6 +602,8 @@ private fun MainPagerScreen(
                         onOpenTag = onOpenTag,
                         onOpenDownloads = onOpenDownloads,
                         onSearch = onSearch,
+                        onOpenUpdates = onOpenUpdates,
+                        unreadUpdates = unreadUpdates,
                     )
                 } else {
                     ExplorePage(
@@ -577,6 +611,8 @@ private fun MainPagerScreen(
                         onOpenTag = onOpenTag,
                         onOpenDownloads = onOpenDownloads,
                         onSearch = onSearch,
+                        onOpenUpdates = onOpenUpdates,
+                        unreadUpdates = unreadUpdates,
                     )
                 }
             1 ->

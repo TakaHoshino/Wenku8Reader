@@ -35,6 +35,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -78,10 +79,12 @@ fun ReadingStatsScreen(
 ) {
     val ui by vm.ui.collectAsStateWithLifecycle()
 
+    val statsScrollBehavior = com.hoshino.wenku8reader.ui.components.rememberExpressiveScrollBehavior()
     ExpressiveScaffold(
         topBar = {
-            ExpressiveTopAppBar(
+            com.hoshino.wenku8reader.ui.components.ExpressiveLargeTopAppBar(
                 title = stringResource(R.string.stats_title),
+                scrollBehavior = statsScrollBehavior,
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back))
@@ -100,7 +103,8 @@ fun ReadingStatsScreen(
         Column(
             Modifier
                 .fillMaxSize()
-                .padding(inner),
+                .padding(inner)
+                .nestedScroll(statsScrollBehavior.nestedScrollConnection),
         ) {
             // 时间尺度切换（默认：本月）
             val scales = ReadingScale.entries

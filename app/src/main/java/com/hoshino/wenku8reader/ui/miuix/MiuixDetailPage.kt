@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -48,6 +49,7 @@ import com.hoshino.wenku8reader.ui.AppViewModelProvider
 import com.hoshino.wenku8reader.ui.common.CoverImage
 import com.hoshino.wenku8reader.ui.detail.DetailViewModel
 import top.yukonga.miuix.kmp.basic.Button
+import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Icon
@@ -265,8 +267,10 @@ private fun MiuixDetailMainColumn(
             onOpenTag = onOpenTag,
         )
 
+        // 主操作：HyperOS 主题蓝实心按钮（默认 Button 是灰底，会和下面的次按钮同权重）
         Button(
             onClick = onRead,
+            colors = ButtonDefaults.buttonColorsPrimary(),
             modifier = Modifier
                 .fillMaxWidth()
                 .height(52.dp),
@@ -284,11 +288,22 @@ private fun MiuixDetailMainColumn(
             )
         }
 
-        TextButton(
-            text = stringResource(R.string.detail_toc),
-            onClick = onOpenToc,
-            modifier = Modifier.fillMaxWidth(),
-        )
+        // 次操作：无底色文本按钮。miuix 的 TextButton 其实是灰底填充按钮，
+        // 放在主按钮下面会看起来像第二个主按钮（两个灰块）。
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(12.dp))
+                .clickable(onClick = onOpenToc)
+                .padding(vertical = 14.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                text = stringResource(R.string.detail_toc),
+                style = MiuixTheme.textStyles.body1,
+                color = MiuixTheme.colorScheme.primary,
+            )
+        }
 
     }
 }

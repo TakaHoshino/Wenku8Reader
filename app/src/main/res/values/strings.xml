@@ -219,6 +219,7 @@
     <string name="settings_multi_shelf_summary">启用后可在书架页新建与切换书架，并在收藏时指定目标书架；关闭仅隐藏相关入口，已保存的数据不受影响</string>
     <!-- 账户登录（实验性，依赖多书架） -->
     <string name="settings_account_login">账户登录</string>
+    <string name="settings_account_login_unavailable">账户登录（不可用）</string>
     <string name="settings_account_login_summary">使用自己的 wenku8 账户登录，可同步网站书架；关闭仅隐藏入口，登录状态保留</string>
     <string name="account_dep_title">需要多书架</string>
     <string name="account_dep_message">账户登录依赖多书架管理，是否同时开启该前置功能？</string>
@@ -409,4 +410,20 @@
     <string name="about_intro_title">关于本应用</string>
     <string name="about_intro_body">轻小说文库（Wenku8Reader）—— 基于 wenku8.net 的 Android 轻小说阅读客户端。原生 Kotlin + Jetpack Compose + Material Design 3 构建，支持沉浸式阅读、书架收藏、离线下载（TXT/EPUB）、简繁转换与个性化外观定制。</string>
     <string name="about_disclaimer">本应用仅用于个人学习与交流，站点内容版权归原作者及 wenku8.net 所有，请支持正版。</string>
+
+    <!-- 书架更新通知（探索页右上角入口） -->
+    <string name="shelf_updates_title">书架更新</string>
+    <string name="shelf_updates_open">书架更新通知（%1$d 本有更新）</string>
+    <string name="shelf_updates_empty">暂无书架更新</string>
+    <string name="shelf_updates_empty_shelf">书架里还没有小说</string>
+    <string name="shelf_updates_checking">正在检查更新（%1$d/%2$d）…</string>
+    <string name="shelf_updates_check_failed">部分书籍检查失败，可稍后刷新重试</string>
+    <string name="shelf_updates_new_chapter">新章节：%1$s</string>
+
+    <!-- 书架备份（导出/导入合并入口） -->
+    <string name="action_more">更多</string>
+    <string name="bookcase_backup_shelves">书架备份（导出/导入）</string>
+    <string name="bookcase_backup_title">书架备份</string>
+    <string name="bookcase_backup_export">导出到文件</string>
+    <string name="bookcase_backup_import">从文件导入</string>
 </resources>

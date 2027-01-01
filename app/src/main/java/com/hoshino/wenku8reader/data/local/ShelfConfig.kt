@@ -49,7 +49,8 @@ internal fun encodeShelfConfig(
 }
 
 internal fun decodeShelfConfig(raw: String): ShelfConfig? = runCatching {
-    val root = JSONObject(raw)
+    // 兼容经编辑器/传输工具转手的文件：UTF-8 BOM 会让 JSONObject 直接抛异常
+    val root = JSONObject(raw.trim().removePrefix("\uFEFF"))
     if (root.optString("format") != SHELF_CONFIG_FORMAT) return null
     if (root.optInt("version", -1) !in 1..SHELF_CONFIG_VERSION) return null
     val shelves = root.optJSONArray("shelves")

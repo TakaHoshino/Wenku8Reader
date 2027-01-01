@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -20,6 +19,7 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -29,7 +29,10 @@ import androidx.compose.material.icons.automirrored.filled.Sort
 import androidx.compose.material.icons.automirrored.filled.LibraryBooks
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Download
-import androidx.compose.material.icons.filled.FileOpen
+import com.hoshino.wenku8reader.ui.components.rememberExpressiveScrollBehavior
+import com.hoshino.wenku8reader.ui.components.ExpressiveLargeTopAppBar
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.IosShare
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.SwapVert
@@ -62,21 +65,20 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.hoshino.wenku8reader.R
+import com.hoshino.wenku8reader.data.BookListInfo
 import com.hoshino.wenku8reader.data.local.WENKU8_SHELF
 import com.hoshino.wenku8reader.ui.AppViewModelProvider
-import com.hoshino.wenku8reader.ui.common.CoverImage
 import com.hoshino.wenku8reader.ui.common.readTextFromUri
 import com.hoshino.wenku8reader.ui.common.saveTextToUri
+import com.hoshino.wenku8reader.ui.components.BookListCard
 import com.hoshino.wenku8reader.ui.components.ExpressiveEmptyState
 import com.hoshino.wenku8reader.ui.components.ExpressiveLoadingIndicator
 import com.hoshino.wenku8reader.ui.components.ExpressiveScaffold
 import com.hoshino.wenku8reader.ui.components.ExpressiveTopAppBar
-import com.hoshino.wenku8reader.ui.components.TonalCard
 import com.hoshino.wenku8reader.ui.shelf.ShelfPickerDialog
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
@@ -130,6 +132,8 @@ fun BookcasePage(
             pendingImportText = text
         }
     }
+    // 导出/导入合并为一个"书架备份"入口：点开先选动作
+    var showBackupDialog by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) { vm.load() }
 
@@ -139,52 +143,54 @@ fun BookcasePage(
     var removingSiteEntry by remember { mutableStateOf<BookcaseEntry?>(null) }
 
     // 静态顶栏（64dp）：去掉折叠顶栏的逐帧布局级联，滚动更顺滑
+    val bookcaseScrollBehavior = rememberExpressiveScrollBehavior()
     ExpressiveScaffold(
         topBar = {
-            ExpressiveTopAppBar(
+            ExpressiveLargeTopAppBar(
                 title = stringResource(R.string.bookcase_title),
+                scrollBehavior = bookcaseScrollBehavior,
                 actions = {
-                    IconButton(
-                        onClick = {
-                            val stamp = LocalDateTime.now()
-                                .format(DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss"))
-                            exportLauncher.launch("wenku8-shelf-$stamp.json")
-                        },
-                    ) {
-                        Icon(
-                            Icons.Filled.IosShare,
-                            contentDescription = stringResource(R.string.bookcase_export_shelves),
-                        )
-                    }
-                    IconButton(
-                        onClick = {
-                            importLauncher.launch(
-                                arrayOf("application/json", "text/plain", "application/octet-stream"),
-                            )
-                        },
-                    ) {
-                        Icon(
-                            Icons.Filled.FileOpen,
-                            contentDescription = stringResource(R.string.bookcase_import_shelves),
-                        )
-                    }
-                    // 管理书架只属于多书架模式：关闭时顶栏与当前版本逐像素一致
-                    if (ui.multiShelfEnabled) {
-                        IconButton(onClick = onOpenShelfManage) {
-                            Icon(
-                                Icons.AutoMirrored.Filled.LibraryBooks,
-                                contentDescription = stringResource(R.string.bookcase_manage_shelves),
-                            )
-                        }
-                    }
-                    IconButton(onClick = onOpenStats) {
-                        Icon(Icons.Filled.CalendarMonth, contentDescription = stringResource(R.string.action_stats))
-                    }
+                    // MD3 书架顶栏同步收纳：保留高频「刷新」，其余进 ⋮ 菜单（LargeFlexible 顶栏留给标题空间）
                     IconButton(onClick = { vm.load() }) {
                         Icon(Icons.Filled.Refresh, contentDescription = stringResource(R.string.action_refresh))
                     }
-                    IconButton(onClick = onOpenDownloads) {
-                        Icon(Icons.Filled.Download, contentDescription = stringResource(R.string.action_downloads))
+                    var moreMenu by remember { mutableStateOf(false) }
+                    Box {
+                        IconButton(onClick = { moreMenu = true }) {
+                            Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.action_more))
+                        }
+                        DropdownMenu(expanded = moreMenu, onDismissRequest = { moreMenu = false }) {
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.bookcase_backup_shelves)) },
+                                onClick = {
+                                    moreMenu = false
+                                    showBackupDialog = true
+                                },
+                            )
+                            if (ui.multiShelfEnabled) {
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.bookcase_manage_shelves)) },
+                                    onClick = {
+                                        moreMenu = false
+                                        onOpenShelfManage()
+                                    },
+                                )
+                            }
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.action_stats)) },
+                                onClick = {
+                                    moreMenu = false
+                                    onOpenStats()
+                                },
+                            )
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.action_downloads)) },
+                                onClick = {
+                                    moreMenu = false
+                                    onOpenDownloads()
+                                },
+                            )
+                        }
                     }
                 },
                 windowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
@@ -223,7 +229,7 @@ fun BookcasePage(
             )
 
             else -> LazyColumn(
-                Modifier
+                Modifier.nestedScroll(bookcaseScrollBehavior.nestedScrollConnection)
                     .fillMaxSize()
                     .padding(inner),
             ) {
@@ -288,6 +294,42 @@ fun BookcasePage(
                 item { Spacer(Modifier.height(24.dp)) }
             }
         }
+    }
+
+    // 书架备份选择：导出 / 导入（合并后的单入口）
+    if (showBackupDialog) {
+        AlertDialog(
+            onDismissRequest = { showBackupDialog = false },
+            title = { Text(stringResource(R.string.bookcase_backup_title)) },
+            text = {
+                Column {
+                    BackupOptionRow(stringResource(R.string.bookcase_backup_export)) {
+                        showBackupDialog = false
+                        val stamp = LocalDateTime.now()
+                            .format(DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss"))
+                        exportLauncher.launch("wenku8-shelf-$stamp.json")
+                    }
+                    BackupOptionRow(stringResource(R.string.bookcase_backup_import)) {
+                        showBackupDialog = false
+                        // */* 兜底：部分文件管理器（HyperOS/模拟器）不给 .json 标 MIME，
+                        // 只留 json/text/八进制过滤时导出的文件会灰掉选不中
+                        importLauncher.launch(
+                            arrayOf(
+                                "application/json",
+                                "text/plain",
+                                "application/octet-stream",
+                                "*/*",
+                            ),
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showBackupDialog = false }) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            },
+        )
     }
 
     pendingImportText?.let { text ->
@@ -490,68 +532,55 @@ private fun BookcaseCard(
     onLongPress: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    TonalCard(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 6.dp),
+    val book = BookListInfo(
+        id = entry.bookId,
+        name = entry.title,
+        coverUrl = entry.coverUrl,
+        author = entry.author,
+        status = entry.status,
+        lastUpdate = entry.lastUpdate,
+        wordCount = entry.wordCountText.ifBlank {
+            if (entry.wordCount > 0) entry.wordCount.toString() else ""
+        },
+        description = entry.description,
+    )
+    BookListCard(
+        book = book,
         onClick = { onOpenBook(entry.bookId) },
-        // 长按 → 移动到其他书架（TonalCard 原生支持，不会与原有点击冲突）
         onLongClick = onLongPress,
-    ) {
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .height(116.dp)
-                .padding(horizontal = 14.dp, vertical = 4.dp),
-        ) {
-            CoverImage(
-                url = entry.coverUrl,
-                width = 72.dp,
-                height = 108.dp,
-                contentDescription = entry.title,
-                cornerRadius = 10.dp,
-            )
-            Spacer(Modifier.width(12.dp))
-            Column(
-                Modifier
-                    .fillMaxHeight()
-                    .padding(vertical = 2.dp)
-                    .weight(1f),
-                verticalArrangement = Arrangement.SpaceBetween,
-            ) {
-                Text(
-                    entry.title,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                    style = MaterialTheme.typography.titleSmall,
+        modifier = modifier,
+        footer = if (entry.progressTotal > 0) {
+            {
+                LinearProgressIndicator(
+                    progress = { entry.progress },
+                    modifier = Modifier.fillMaxWidth(),
                 )
-                if (entry.author.isNotBlank()) {
-                    Text(
-                        entry.author,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.primary,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                }
-                if (entry.progressTotal > 0) {
-                    LinearProgressIndicator(
-                        progress = { entry.progress },
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                    Spacer(Modifier.height(2.dp))
-                    Text(
-                        stringResource(
-                            R.string.bookcase_read_chapters,
-                            entry.readCount,
-                            entry.progressTotal,
-                        ),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
+                Spacer(Modifier.height(3.dp))
+                Text(
+                    stringResource(
+                        R.string.bookcase_read_chapters,
+                        entry.readCount,
+                        entry.progressTotal,
+                    ),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
-        }
-    }
+        } else {
+            null
+        },
+    )
+}
+
+/** 备份对话框里的一行选项（导出 / 导入）。 */
+@Composable
+private fun BackupOptionRow(label: String, onClick: () -> Unit) {
+    Text(
+        text = label,
+        style = MaterialTheme.typography.bodyLarge,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(horizontal = 8.dp, vertical = 14.dp),
+    )
 }

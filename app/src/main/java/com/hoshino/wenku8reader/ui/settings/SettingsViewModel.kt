@@ -122,7 +122,8 @@ class SettingsViewModel(
     /** 清理滚动日志与已导出的日志包；之后的请求仍会正常产生新日志。 */
     fun clearLogs() {
         viewModelScope.launch(Dispatchers.IO) {
-            val freed = storage.stats().logs
+            // 直接取日志文件的真实字节数（AppLogger.totalBytes），避免目录统计口径偏差导致“已释放 0 B”
+            val freed = logger.totalBytes()
             logger.clear()
             _storageStats.value = storage.stats()
             _cacheResults.emit(

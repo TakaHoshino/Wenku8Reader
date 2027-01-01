@@ -167,6 +167,10 @@ class AppContainer(context: Context) {
      */
     val shelfStore: ShelfStore = ShelfStore(context)
 
+    /** 书架更新通知的持久化（每本书的已读印章 + 上次检查时间）。 */
+    val shelfUpdateStore: com.hoshino.wenku8reader.data.local.ShelfUpdateStore =
+        com.hoshino.wenku8reader.data.local.ShelfUpdateStore(context)
+
     /** 阅读时长聚合存储（按书+日期，热力图数据源）。 */
     val readingStats: ReadingStatsStore = ReadingStatsStore(context)
 

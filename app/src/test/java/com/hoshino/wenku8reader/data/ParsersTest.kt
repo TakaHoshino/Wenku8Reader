@@ -19,6 +19,36 @@ class ParsersTest {
     // ------------------------------------------------------------------ //
 
     @Test
+    fun searchAndTagCardsMergeDuplicateLinksAndKeepMetadataWithItsBook() {
+        val html = """
+            <table><caption>搜索结果</caption><tr><td>
+            <a href="/book/123.htm" title="示例书名"><img src="/image/1/123/123s.jpg"></a>
+            <p><a href="book/123.htm">示例书名</a></p>
+            <p>作者:示例作者 / 文库:示例文库</p>
+            <p>更新:2026-12-30 / 字数:88K / 未完结</p>
+            <p>简介:这是一段示例简介</p>
+            <a href="/book/123.htm">我要阅读</a></td></tr>
+            <tr><td><a href="https://www.wenku8.com/book/124.htm">只有书名</a></td></tr></table>
+        """.trimIndent()
+        val expected = listOf(
+            BookListInfo(123, "示例书名", "https://img.wenku8.com/image/1/123/123s.jpg",
+                "示例作者", "未完结", "2026-12-30", "88K", "这是一段示例简介"),
+            BookListInfo(124, "只有书名"),
+        )
+        assertEquals(expected, Parsers.parseBookList(html))
+        assertEquals(expected, Parsers.parseSearchResults(html))
+    }
+
+    @Test
+    fun bookListMetadataFormattingPreservesUnitsAndMissingValues() {
+        assertEquals("2026/12/30", formatBookDate("2026-12-30"))
+        assertEquals("88K 字", formatBookWordCount("88K"))
+        assertEquals("88K 字", formatBookWordCount("88K 字"))
+        assertEquals("", formatBookDate(""))
+        assertEquals("", formatBookWordCount(""))
+    }
+
+    @Test
     fun parseChapter_stripsWatermarksAndConvertsLineBreaks() {
         val html = """
             <div id="title">第一卷 游戏规则</div>

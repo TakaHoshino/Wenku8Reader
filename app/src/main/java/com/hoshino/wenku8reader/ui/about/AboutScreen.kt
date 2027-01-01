@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -121,9 +122,11 @@ fun AboutScreen(
         }
     }
 
+    val aboutScrollBehavior = com.hoshino.wenku8reader.ui.components.rememberExpressiveScrollBehavior()
     ExpressiveScaffold(
         topBar = {
             ExpressiveLargeTopAppBar(
+                scrollBehavior = aboutScrollBehavior,
                 title = stringResource(R.string.about_title),
                 subtitle = stringResource(R.string.app_name),
                 navigationIcon = {
@@ -141,6 +144,7 @@ fun AboutScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(inner)
+                .nestedScroll(aboutScrollBehavior.nestedScrollConnection)
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(13.dp),

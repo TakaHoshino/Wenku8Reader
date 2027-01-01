@@ -44,7 +44,6 @@ import com.hoshino.wenku8reader.R
 import com.hoshino.wenku8reader.data.local.ReadingProgressStore
 import com.hoshino.wenku8reader.data.local.ReaderSettingsState
 import com.hoshino.wenku8reader.ui.AppViewModelProvider
-import com.hoshino.wenku8reader.ui.common.CacheCategory
 import com.hoshino.wenku8reader.ui.common.formatByteSize
 import com.hoshino.wenku8reader.ui.components.ExpressiveLargeTopAppBar
 import com.hoshino.wenku8reader.ui.components.ExpressiveScaffold
@@ -144,62 +143,19 @@ fun StorageSettingsPage(
  * 关键点：**口径必须和系统设置一致**。系统「应用信息 → 存储」把 `cacheDir` 记为「缓存」、
  * 数据目录记为「用户数据」；旧实现只统计 `filesDir/html_cache` 一个目录，于是出现
  * "系统 33MB/36MB、应用内 2.8MB"的落差。这里先给出两个合计值（可与系统设置直接对照），
- * 再按类型列出可清理项与单项清理入口。
+ * 只保留可直接操作的清理项，去掉只读对照项避免与明细重复。
  */
 @Composable
 private fun StorageSettingsContent(
     vm: SettingsViewModel,
     rs: ReaderSettingsState,
 ) {
-    val cacheSizes by vm.cacheSizes.collectAsStateWithLifecycle()
     val stats by vm.storageStats.collectAsStateWithLifecycle()
     var confirmClearAll by remember { mutableStateOf(false) }
     var confirmCleanupHistory by remember { mutableStateOf(false) }
     var confirmClearLogs by remember { mutableStateOf(false) }
     // 上限选项：默认 30 含在其中，其余按常用档位
     val maxOptions = listOf(30, 50, 100, 200, 500)
-
-    // ---- 占用合计（与系统设置对照）----
-    SegmentedColumn(
-        modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 13.dp),
-        title = stringResource(R.string.settings_cache_storage_title),
-        items = listOf(
-            {
-                SegmentedListItem(
-                    leadingContent = { Icon(Icons.Filled.Storage, contentDescription = null) },
-                    headlineContent = { Text(stringResource(R.string.settings_cache_total_cache)) },
-                    supportingContent = {
-                        Text(
-                            formatByteSize(stats.cacheDirTotal) + " · " +
-                                stringResource(R.string.settings_cache_total_cache_desc),
-                        )
-                    },
-                )
-            },
-            {
-                SegmentedListItem(
-                    headlineContent = { Text(stringResource(R.string.settings_cache_total_data)) },
-                    supportingContent = {
-                        Text(
-                            formatByteSize(stats.dataDirTotal) + " · " +
-                                stringResource(R.string.settings_cache_total_data_desc),
-                        )
-                    },
-                )
-            },
-            {
-                SegmentedListItem(
-                    headlineContent = { Text(stringResource(R.string.settings_cache_code_cache)) },
-                    supportingContent = {
-                        Text(
-                            formatByteSize(stats.codeCache) + " · " +
-                                stringResource(R.string.settings_cache_code_cache_desc),
-                        )
-                    },
-                )
-            },
-        ),
-    )
 
     // ---- 按类型清理 ----
     SegmentedColumn(
@@ -258,20 +214,7 @@ private fun StorageSettingsContent(
                 )
             }
             add {
-                SegmentedListItem(
-                    leadingContent = { Icon(Icons.Filled.History, contentDescription = null) },
-                    headlineContent = { Text(stringResource(R.string.settings_cache_reading_data)) },
-                    supportingContent = {
-                        Text(
-                            formatByteSize(stats.preferences) + " · " +
-                                stringResource(R.string.settings_cache_reading_data_desc),
-                        )
-                    },
-                )
-            }
-            add {
-                // 与上一行分开：上一行是"这类数据占了多少"，这一行才是"能清理什么"。
-                // 只清理过期记录（本地数据里的书架、设置、Cookie 一律不动）。
+                // 只清理过期记录（本地数据里的书架、设置、Cookie 一律不动）
                 SegmentedListItem(
                     headlineContent = { Text(stringResource(R.string.settings_cache_cleanup_reading)) },
                     supportingContent = {
@@ -297,7 +240,29 @@ private fun StorageSettingsContent(
                     supportingContent = { Text(stringResource(R.string.settings_cache_clear_all_desc)) },
                 )
             }
-            add {
+
+        },
+    )
+
+    // ---- 网页离线缓存（合计清理）与上限 ----
+    SegmentedColumn(
+        modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 13.dp),
+        title = stringResource(R.string.settings_cache_html_detail),
+        items = listOf(
+            {
+                SegmentedListItem(
+                    onClick = { vm.clearCache(null) },
+                    leadingContent = { Icon(Icons.Filled.Public, contentDescription = null) },
+                    headlineContent = { Text(stringResource(R.string.settings_cache_size)) },
+                    supportingContent = { Text(formatByteSize(stats.htmlCache)) },
+                    trailingContent = {
+                        TextButton(onClick = { vm.clearCache(null) }) {
+                            Text(stringResource(R.string.settings_cache_clear))
+                        }
+                    },
+                )
+            },
+            {
                 SegmentedDropdownItem(
                     icon = Icons.Filled.Storage,
                     title = stringResource(R.string.settings_cache_max),
@@ -306,43 +271,8 @@ private fun StorageSettingsContent(
                     selectedIndex = maxOptions.indexOfKey(rs.cacheMaxMb),
                     onItemSelected = { index -> vm.setCacheMaxMb(maxOptions[index]) },
                 )
-            }
-        },
-    )
-
-    // ---- 网页离线缓存分类明细（可单项清理）----
-    SegmentedColumn(
-        modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 13.dp),
-        title = stringResource(R.string.settings_cache_html_detail),
-        items = buildList {
-            // 分类顺序固定展示；缺失/为 0 的类别显示 0B
-            CacheCategory.entries.forEach { category ->
-                add {
-                    SegmentedListItem(
-                        headlineContent = { Text(stringResource(category.labelRes)) },
-                        supportingContent = { Text(formatByteSize(cacheSizes[category.key] ?: 0L)) },
-                        trailingContent = {
-                            TextButton(onClick = { vm.clearCache(category.key) }) {
-                                Text(stringResource(R.string.settings_cache_clear))
-                            }
-                        },
-                    )
-                }
-            }
-            add {
-                SegmentedListItem(
-                    headlineContent = { Text(stringResource(R.string.settings_cache_size)) },
-                    supportingContent = {
-                        Text(stringResource(R.string.settings_cache_size_summary, formatByteSize(stats.htmlCache), rs.cacheMaxMb))
-                    },
-                    trailingContent = {
-                        TextButton(onClick = { vm.clearCache(null) }) {
-                            Text(stringResource(R.string.settings_cache_clear))
-                        }
-                    },
-                )
-            }
-        },
+            },
+        ),
     )
 
     // ---- 日志清理；导出入口已移到关于页 ----

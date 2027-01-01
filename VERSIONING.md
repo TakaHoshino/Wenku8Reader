@@ -1,7 +1,7 @@
 # 版本号管理方案（Versioning）
 
 > 适用于 Wenku8Reader（Android）。核心目标：`versionName` 给人看、`versionCode` 给系统看，两者一一对应、单调可追溯。
-> **已部署自动化（推荐默认流程）**：GitHub Actions 依据 Conventional Commits 自动升级版本并发布，详见 §3。
+> **已部署自动化（推荐默认流程）**：GitHub Actions 依据 Conventional Commits 与手动选择的版本策略计算版本并发布，详见 §3。
 
 ## 1. 版本号组成
 
@@ -10,10 +10,10 @@
 | 段位 | 规则 | 示例 |
 |---|---|---|
 | 主版本 | 不兼容的重大改动：UI 整体重构、数据层重写、更换包名重新发布 | 1.x.x → 2.0.0 |
-| 次版本 | 向后兼容的新功能 | 1.0.x → 1.1.0（如：新增关于页） |
-| 修订号 | 缺陷修复与微调 | 1.0.0 → 1.0.1（如：修复关于页闪退） |
+| 次版本 | 计划内阶段性版本/对外里程碑；仅在手动触发工作流时明确选择 `minor` 才升级 | 1.0.x → 1.1.0 |
+| 修订号 | 向后兼容的小功能、缺陷修复、性能与界面微调 | 1.0.0 → 1.0.1 |
 
-约定：次版本、修订号取值范围 **0–99**（见下方 versionCode 规则）。
+使用本地手动 `versionCode` 时，次版本、修订号取值范围 **0–99**（见下方规则）。
 
 ### versionCode（系统版本号，单调递增整数）
 
@@ -36,17 +36,20 @@
 
 ## 2. 升级决策速查
 
-- 修 bug / 文案 / 性能微调 → 升**修订号**（1.0.0 → 1.0.1）
-- 加功能（新页面、新设置项）→ 升**次版本**（1.0.x → 1.1.0）
+- 增加向后兼容的小功能（新页面、新设置项）→ 默认升**修订号**（1.0.0 → 1.0.1）；普通 `feat:` 不会自动升次版本
+- 修 bug / 文案 / 性能 / 界面微调 → 升**修订号**
+- 准备发布计划内的阶段版本或对外里程碑 → 手动触发工作流时明确选择 `minor`，才升**次版本**（1.0.x → 1.1.0）
 - 界面整体重构、包名变更、数据不兼容 → 升**主版本**（1.x.x → 2.0.0）
 - 尚在内部测试未发布 → 不必每次提交都升版本，攒到一次发布再升
 
 ## 3. 自动化版本管理（已部署，推荐）
 
-由 `.github/workflows/release.yml` 在**手动触发**后自动完成，无需手工改版本号：
+由 `.github/workflows/release.yml` 在**手动触发**后自动完成；`.github/workflows/dev.yml` 使用同一套规则。无需手工改版本号：
 
-1. **语义解析**：读取最近 `vX.Y.Z` 标签之后的提交，按 Conventional Commits 决定升级——
-   `feat:` → 次版本 +1；`fix:` / `perf:` → 修订号 +1；`BREAKING CHANGE` / `!` → 主版本 +1；无相关提交则跳过发布。
+1. **版本计算**：读取最近 `vX.Y.Z` 标签之后的提交，并结合手动触发时选择的 `version_bump`——
+   - `auto`（默认）：`feat` / `fix` / `perf` 只升**修订号 Z**；`BREAKING CHANGE` / `<type>!:` 升**主版本 X**；仅 docs/refactor/chore 等无关提交则跳过正式发布。**`feat:` 不再自动升次版本 Y。**
+   - `patch` / `minor` / `major`：仅手动触发时明确选择的升级级别；`minor` 用于计划内里程碑。
+   - 破坏性变更优先级最高：即使手动选择 `patch`/`minor`，检测到 breaking 仍按 `major` 发布。
 2. **versionCode = `2_030_000_000 + 自 2026-01-01 UTC 起的分钟数`**（时间基准）：每次构建必然大于历史所有已装版本（含本地调试包与 dev 包），保证覆盖安装不降级；分钟粒度也保证同一小时内的多次构建互不撞号（见 §2 的说明）。
 3. **构建注入**：`build.gradle.kts` 优先读环境变量 `APP_VERSION_NAME` / `APP_VERSION_CODE`；本地构建回退 `gradle.properties` 的 `VERSION_NAME` / `VERSION_CODE`。
 4. **产出**：打 `vX.Y.Z` 标签 → 生成更新日志（自上次标签的 feat/fix 提交）→ GitHub Release 附 APK。
@@ -62,7 +65,7 @@
 2. **写更新日志**：维护 `CHANGELOG.md`（分类：新增 / 修复 / 优化）。
 3. **打标签**：`git tag v<versionName>`（如 `v1.0.1`），推送后基于该标签生成 GitHub Release 并上传 APK。
 
-> 注意：若手动发布后 CI 下次运行，语义解析会以该手动标签为基准继续升级，两者衔接。
+> 注意：若手动发布后 CI 下次运行，版本计算会以该手动标签为基准继续升级，两者衔接。
 
 ## 5. 构建变体
 
@@ -77,8 +80,8 @@
 
 ## 6. 进阶（可选，当前部署已覆盖核心）
 
-- ✅ **自动 versionCode**：CI 用 `github.run_number`（每次运行唯一递增），已部署。
-- ✅ **语义化自动升级**：CI 解析 Conventional Commits（feat/fix/breaking），已部署。
+- ✅ **自动 versionCode**：CI 用时间基准分钟偏移值（每次构建单调递增），已部署。
+- ✅ **自动版本计算**：CI 解析 Conventional Commits；小功能/修复默认升 Z，`minor` 仅在手动选择时升级，已部署。
 - ✅ **Release 自动发布**：CI 打 tag + 生成更新日志 + 上传 APK，已部署。
 - ⬜ **自动 versionName 含提交哈希**（`git describe --tags` 的 `-g<hash>` 风格）：暂不需要，语义化 `X.Y.Z` 更利于阅读；如做内测分发热度号可再加。
 - ✅ **正式签名**：**发布必需**。在仓库 Settings → Secrets and variables → Actions 添加以下 Secrets；未配置时构建会**直接失败并提示**，不会发布 debug 签名包：
@@ -162,20 +165,20 @@ keytool -genkeypair -v -keystore %USERPROFILE%\wenku8reader-release.keystore ^
 
 ## 8. dev 分支：只构建不发布
 
-**场景**：dev 分支的开发包需要可安装验证；**versionName 与 master 保持一致**（同一套语义版本系统），只发测试版 Pre-release，不打正式 tag、不占用正式版本号。
+**场景**：dev 分支的开发包需要可安装验证；版本计算与 master 共享同一套规则和正式 tag 基准，只发测试版 Pre-release，不打正式 tag、不占用正式版本号。
 
 **已部署**：`.github/workflows/dev.yml`（仅手动触发），版本解析用与 release 工作流相同的内联脚本（解析最近 tag 之后的 Conventional Commits）。
 
 | 项 | 行为 |
 |---|---|
 | 触发 | 仅手动 `workflow_dispatch` |
-| versionName | **与 master 同一套语义系统**：解析最近 tag 之后的 Conventional Commits（feat→minor / fix→patch / BREAKING→major），两边规则与结果一致 |
+| versionName | **与 master 同一套规则**：`auto` 下 `feat` / `fix` / `perf` 仅升 Z、BREAKING 升 X；`minor` / `major` 仅在手动选择 `version_bump` 时生效 |
 | versionCode | **递增**：`2_030_000_000 + 自 2026-01-01 UTC 起的分钟数`（如 `2030385350`），必然大于任何历史已装版本、覆盖安装不降级，且同一小时内多次构建也能区分先后 |
 | 发布 | 同时产出 **Actions Artifact** 与 **GitHub Pre-release**（`v<版本>-dev.<N>`，标记为 prerelease；测试版通道靠 Release 资产才能匿名下载） |
 | 签名 | 与正式发布**同一套正式签名**（未配置签名密钥时直接失败，不产出 debug 签名包）；密钥取自 environment `dev` |
 | 旧测试版保留 | **只保留最近 10 个** `v<版本>-dev.<N>`（release 与 tag 一起清）；判据是 tag 名正则 + `isPrerelease`，正式版 release 与其 tag 一律不动 |
 
-**与 release 工作流的关系**：版本解析逻辑**相同（各自内联）**，versionName 规则完全一致——dev 与 master 共享 git tag 历史，同一时刻解析出的版本号相同（如 master 合并 dev 后发布 0.2.0，dev 分支在此之前构建的包也是 0.2.0）。两者独立触发、互不干扰；versionCode 均为时间基准，天然错开。
+**与 release 工作流的关系**：两个工作流均内联同一套版本策略并共享 git tag 历史；默认 `auto` 会算出相同版本。若需要验证计划内次版本，可在 dev 手动选择 `minor`，但正式发布时仍需在 release 工作流明确选择相同级别。两者独立触发；versionCode 均为时间基准，天然错开。
 
 > ⚠️ 经验教训：版本解析必须用**内联 `run` 步骤**写 `$GITHUB_OUTPUT`——曾尝试抽成 composite action 复用，但其输出在本环境不生效，导致 release 打了空 tag `v`、versionName 为空（`fix(ci)` 已改回内联）。
 > ⚠️ 版本基准**必须排除 prerelease 标签**（`vX.Y.Z-dev.N`，含 `-`）：否则测试版 tag 会被当作基准，版本号随每次 dev 构建虚高（v0.2.0 之后曾错误地出现 v0.4.0-dev）。解析脚本用 `git tag --list 'v*' | grep -v -- '-' | sort -V | tail -n 1` 取基准；测试版应保持 `v<下一个版本>-dev.<N>`，直到对应正式版发布后再前进。

@@ -376,6 +376,7 @@ internal fun MiuixCoverPlaceholderRow() {
     }
 }
 
+
 // ------------------------------------------------------------------ //
 // 搜索结果页正文
 // ------------------------------------------------------------------ //
@@ -392,15 +393,15 @@ internal fun MiuixSearchBody(ui: ExploreUiState, onOpenBook: (Int) -> Unit) {
             modifier = Modifier.padding(16.dp),
         )
 
-        ui.results.isNotEmpty() -> LazyColumn(Modifier.fillMaxSize()) {
+        ui.results.isNotEmpty() -> LazyColumn(
+            Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(horizontal = 16.dp),
+        ) {
             items(ui.results, key = { it.id }) { result ->
-                MiuixCoverRow(
-                    coverUrl = result.coverUrl,
-                    title = result.name,
-                    summary = stringResource(R.string.search_result_id, result.id),
+                MiuixBookListCard(
+                    book = result,
                     onClick = { onOpenBook(result.id) },
                 )
-                MiuixRowDivider(startIndent = 76.dp)
             }
             item(key = "tail") { Spacer(Modifier.height(24.dp + LocalFloatingBarInset.current)) }
         }

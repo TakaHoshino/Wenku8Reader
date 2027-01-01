@@ -16,6 +16,7 @@ import com.hoshino.wenku8reader.ui.explore.TagBooksViewModel
 import com.hoshino.wenku8reader.ui.reader.ReaderViewModel
 import com.hoshino.wenku8reader.ui.settings.SettingsViewModel
 import com.hoshino.wenku8reader.ui.shelf.ShelfManageViewModel
+import com.hoshino.wenku8reader.ui.shelf.ShelfUpdatesViewModel
 import com.hoshino.wenku8reader.ui.stats.ReadingStatsViewModel
 import com.hoshino.wenku8reader.ui.toc.TocViewModel
 
@@ -62,6 +63,13 @@ object AppViewModelProvider {
                 application().container.readerSettings,
                 application().container.accountStore,
                 application().container.wenku8Shelf,
+            )
+        }
+        initializer {
+            ShelfUpdatesViewModel(
+                application().container.libraryStore,
+                application().container.shelfUpdateStore,
+                application().container.client,
             )
         }
         initializer {

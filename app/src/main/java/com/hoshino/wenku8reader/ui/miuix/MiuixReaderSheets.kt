@@ -146,6 +146,7 @@ fun MiuixChapterSheet(
     }
 }
 
+
 /** 阅读设置面板：外观 / 操作 / 边距 三个分组（miuix 分段控件切换）。 */
 @Composable
 fun MiuixReaderSettingsSheet(
@@ -160,15 +161,17 @@ fun MiuixReaderSettingsSheet(
         onDismissRequest = onDismiss,
     ) {
         Column {
-            TabRow(
+            MiuixSegmentedRow(
                 tabs = listOf(
                     stringResource(R.string.reader_settings_appearance),
                     stringResource(R.string.reader_settings_action),
                     stringResource(R.string.reader_settings_margin),
                 ),
-                selectedTabIndex = tab,
-                onTabSelected = { tab = it },
-                modifier = Modifier.padding(horizontal = 24.dp, vertical = 4.dp),
+                selectedIndex = tab,
+                onSelected = { tab = it },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 24.dp, vertical = 4.dp),
             )
             Column(
                 Modifier
@@ -343,10 +346,10 @@ private fun MiuixSegmentedSetting(
             color = MiuixTheme.colorScheme.onBackground,
         )
         Spacer(Modifier.height(8.dp))
-        TabRow(
+        MiuixSegmentedRow(
             tabs = options.map { stringResource(it.second) },
-            selectedTabIndex = options.indexOfFirst { it.first == selected }.coerceAtLeast(0),
-            onTabSelected = { index -> onSelect(options[index].first) },
+            selectedIndex = options.indexOfFirst { it.first == selected }.coerceAtLeast(0),
+            onSelected = { index -> onSelect(options[index].first) },
         )
     }
 }
