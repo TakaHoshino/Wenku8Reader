@@ -73,11 +73,40 @@ object Parsers {
     private val HOME_BLOCKTITLE = Pattern.compile(
         "<div class=\"blocktitle\"[^>]*>(.*?)</div>", Pattern.DOTALL
     )
-    private val HOME_BOOK_LINK = Pattern.compile(
-        "<a[^>]+href=['\"](?:/?)book/(\\d+)\\.htm['\"][^>]*>(.*?)</a>", Pattern.DOTALL
+    /**
+     * 任意书籍链接。列表页的名称、封面和副信息都可能来自同一张卡片的后续节点，
+     * 因此先记录每条链接的位置，再按“下一本不同的书”切出整张卡片的 HTML 片段。
+     */
+    private val BOOK_LINK = Pattern.compile(
+        "<a\\b[^>]*?href=['\"](?:[^'\"]*?/)?book/(\\d+)\\.htm['\"][^>]*>(.*?)</a>",
+        Pattern.DOTALL or Pattern.CASE_INSENSITIVE,
     )
     private val LINK_TITLE = Pattern.compile("title=['\"]([^'\"]*)['\"]")
     private val IMG_SRC = Pattern.compile("<img[^>]+src=['\"]([^'\"]+)['\"]")
+    private val PARAGRAPH = Pattern.compile(
+        "<p[^>]*>(.*?)</p>", Pattern.DOTALL or Pattern.CASE_INSENSITIVE,
+    )
+    private val AUTHOR_LABEL = Pattern.compile(
+        "(?:小说作者|作者)\\s*[:：]\\s*(.*?)(?=\\s*(?:/|(?:文库|出版社|类别|分类|最后更新|更新时间|更新|全文长度|字数|文章状态|状态|Tags|标签|简介)\\s*[:：]|$))",
+        Pattern.DOTALL or Pattern.CASE_INSENSITIVE,
+    )
+    private val UPDATE_LABEL = Pattern.compile(
+        "(?:最后更新|更新时间|更新)\\s*[:：]\\s*([0-9]{4}[-/.年][0-9]{1,2}[-/.月][0-9]{1,2}日?)",
+        Pattern.CASE_INSENSITIVE,
+    )
+    private val WORD_COUNT_LABEL = Pattern.compile(
+        "(?:全文长度|字数)\\s*[:：]\\s*([0-9]+(?:\\.[0-9]+)?\\s*(?:[KkMm万千])?)",
+        Pattern.CASE_INSENSITIVE,
+    )
+    private val STATUS_LABEL = Pattern.compile(
+        "(?:文章状态|状态)\\s*[:：]\\s*(已完结|未完结|连载中|完结)",
+        Pattern.CASE_INSENSITIVE,
+    )
+    private val STATUS_VALUE = Regex("已完结|未完结|连载中|完结")
+    private val DESCRIPTION_LABEL = Pattern.compile(
+        "简介\\s*[:：]\\s*(.*?)(?=\\s*(?:Tags|标签)\\s*[:：]|$)",
+        Pattern.DOTALL or Pattern.CASE_INSENSITIVE,
+    )
 
     private val TOC_VOLUME_OR_CHAPTER = Pattern.compile(
         "<td[^>]*class=\"(vcss|ccss)\"[^>]*>\\s*(.*?)\\s*</td>", Pattern.DOTALL
@@ -119,48 +148,158 @@ object Parsers {
 
     internal fun stripTags(s: String): String = s.replace(ANY_TAG, "")
 
-    /**
-     * 从已命中的"书籍链接" matcher 中提取一条 [HomeBook]：
-     * 书名优先取 `<a title="…">`（站点该属性是完整书名，链接文本可能被截断），
-     * 缺失时回退到链接标签文本；封面取链接内第一个 `<img src>` 并补全域名。
-     * `parseSearchResults` 与 `parseBookList` 共用，避免两套逐行重复的逻辑各自漂移。
-     */
-    private fun homeBookAt(matcher: Matcher): HomeBook? {
-        val whole = matcher.groupOrEmpty(0)
-        val id = matcher.groupOrEmpty(1).toIntOrNull() ?: return null
-        val titleAttr = LINK_TITLE.matcher(whole)
+    private data class BookAnchor(
+        val id: Int,
+        val start: Int,
+        val whole: String,
+        val text: String,
+    )
+
+    private data class CardDetails(
+        val author: String = "",
+        val status: String = "",
+        val lastUpdate: String = "",
+        val wordCount: String = "",
+        val description: String = "",
+    )
+
+    /** 提取卡片中所有 `<p>` 的无标签文本；旧版页面没有 `<p>` 时调用方会回退到整段文本。 */
+    private fun cardParagraphs(segment: String): List<String> {
+        val paragraphs = mutableListOf<String>()
+        val m = PARAGRAPH.matcher(segment)
+        while (m.find()) {
+            val text = clean(stripTags(m.groupOrEmpty(1)))
+            if (text.isNotEmpty()) paragraphs.add(text)
+        }
+        return paragraphs
+    }
+
+    private fun parseCardDetails(segment: String): CardDetails {
+        val paragraphs = cardParagraphs(segment)
+        val allText = clean(stripTags(segment))
+
+        val author = (paragraphs.firstOrNull { AUTHOR_LABEL.matcher(it).find() } ?: allText)
+            .let { text -> AUTHOR_LABEL.matcher(text).takeIf { it.find() }?.groupOrEmpty(1) }
+            ?.let(::clean)
+            .orEmpty()
+
+        val metaText = paragraphs.firstOrNull {
+            it.contains("更新") || it.contains("字数") || it.contains("全文长度")
+        } ?: allText
+        val lastUpdate = UPDATE_LABEL.matcher(metaText)
+            .takeIf { it.find() }?.groupOrEmpty(1)?.let(::clean).orEmpty()
+        val wordCount = WORD_COUNT_LABEL.matcher(metaText)
+            .takeIf { it.find() }?.groupOrEmpty(1)?.let(::clean).orEmpty()
+
+        var status = STATUS_LABEL.matcher(metaText)
+            .takeIf { it.find() }?.groupOrEmpty(1).orEmpty()
+        if (status.isEmpty() && (
+                metaText.contains("更新") ||
+                    metaText.contains("字数") ||
+                    metaText.contains("全文长度")
+                )
+        ) {
+            status = STATUS_VALUE.find(metaText)?.value.orEmpty()
+        }
+
+        val descriptionParagraph = paragraphs.lastOrNull { it.contains("简介") }
+        val description = (descriptionParagraph?.let { DESCRIPTION_LABEL.matcher(it) }?.takeIf { it.find() }?.groupOrEmpty(1)
+            ?: DESCRIPTION_LABEL.matcher(allText).takeIf { it.find() }?.groupOrEmpty(1))
+            ?.let(::clean)
+            .orEmpty()
+
+        return CardDetails(author, status, lastUpdate, wordCount, description)
+    }
+
+    private fun parseBookAnchor(
+        anchor: BookAnchor,
+        segment: String,
+        coverById: Map<Int, String>,
+    ): HomeBook? {
+        val titleAttr = LINK_TITLE.matcher(anchor.whole)
             .let { if (it.find()) it.groupOrEmpty(1) else null }
-        val name = if (titleAttr != null) clean(titleAttr)
-        else clean(stripTags(matcher.groupOrEmpty(2)))
+        val name = if (titleAttr != null) clean(titleAttr) else clean(stripTags(anchor.text))
         if (name.isEmpty()) return null
-        val cover = IMG_SRC.matcher(whole)
-            .let { if (it.find()) absolutizeCover(it.groupOrEmpty(1)) else null }
-        return HomeBook(id, name, cover)
+
+        val cover = IMG_SRC.matcher(anchor.whole)
+            .takeIf { it.find() }
+            ?.groupOrEmpty(1)
+            ?.let(::absolutizeCover)
+            ?: coverById[anchor.id]
+        val details = parseCardDetails(segment)
+        return HomeBook(
+            id = anchor.id,
+            name = name,
+            coverUrl = cover,
+            author = details.author,
+            status = details.status,
+            lastUpdate = details.lastUpdate,
+            wordCount = details.wordCount,
+            description = details.description,
+        )
+    }
+
+    private fun mergeBook(existing: HomeBook, incoming: HomeBook): HomeBook = existing.copy(
+        name = existing.name.ifBlank { incoming.name },
+        coverUrl = existing.coverUrl ?: incoming.coverUrl,
+        author = existing.author.ifBlank { incoming.author },
+        status = existing.status.ifBlank { incoming.status },
+        lastUpdate = existing.lastUpdate.ifBlank { incoming.lastUpdate },
+        wordCount = existing.wordCount.ifBlank { incoming.wordCount },
+        description = existing.description.ifBlank { incoming.description },
+    )
+
+    /**
+     * 解析页面中所有书籍卡片。
+     *
+     * LightNovelReader 对应的 wenku8 页面把卡片放在相邻节点中（封面链接、作者、更新/字数、
+     * 简介分属不同 `<p>`）。这里以书籍链接为锚点，切到“下一本不同的书”为止，兼容：
+     * - 新版卡片：左侧封面链接 + 右侧多行 `<p>`；
+     * - 旧版 `/book/{id}.htm` 简单列表：只有书名与可选封面；
+     * - 搜索结果表格：封面链接、标题链接指向同一本书，仍合并为一条。
+     * 解析不到的字段保持空值，不在这里发起任何详情页请求。
+     */
+    private fun parseBookCards(html: String): List<HomeBook> {
+        val anchors = mutableListOf<BookAnchor>()
+        val bm = BOOK_LINK.matcher(html)
+        while (bm.find()) {
+            val id = bm.groupOrEmpty(1).toIntOrNull() ?: continue
+            anchors.add(BookAnchor(id, bm.start(), bm.groupOrEmpty(0), bm.groupOrEmpty(2)))
+        }
+        if (anchors.isEmpty()) return emptyList()
+
+        val boundaries = IntArray(anchors.size)
+        for (i in anchors.indices.reversed()) {
+            boundaries[i] = when {
+                i == anchors.lastIndex -> html.length
+                anchors[i + 1].id != anchors[i].id -> anchors[i + 1].start
+                else -> boundaries[i + 1]
+            }
+        }
+
+        val coverById = mutableMapOf<Int, String>()
+        val cm = COVER_URL_IN_RESULT.matcher(html)
+        while (cm.find()) {
+            val id = cm.groupOrEmpty(2).toIntOrNull() ?: continue
+            coverById[id] = absolutizeCover(cm.groupOrEmpty(1))
+        }
+
+        val books = LinkedHashMap<Int, HomeBook>()
+        anchors.forEachIndexed { i, anchor ->
+            val segment = html.substring(anchor.start, boundaries[i])
+            val book = parseBookAnchor(anchor, segment, coverById) ?: return@forEachIndexed
+            // 旧搜索页的“我要阅读”按钮也指向同一本书，跳过它并等待真正的标题链接。
+            if (book.name == "我要阅读") return@forEachIndexed
+            books[book.id] = books[book.id]?.let { mergeBook(it, book) } ?: book
+        }
+        return books.values.toList()
     }
 
     // ------------------------------------------------------------------ //
     fun parseSearchResults(html: String): List<SearchResult> {
-        val results = mutableListOf<SearchResult>()
-        val seen = mutableSetOf<Int>()
         val m = SEARCH_CAPTION.matcher(html)
-        if (!m.find()) return results
-        val scope = m.groupOrEmpty(1)
-        // 提取封面：一次正则同时得到封面地址与 bookId（URL 路径第二段），
-        // 以 bookId 为 key 建立映射——与下方 SEARCH_BOOK_LINK 的 bookId 对齐。
-        val covers = mutableMapOf<Int, String>()
-        val im = COVER_URL_IN_RESULT.matcher(scope)
-        while (im.find()) {
-            val bookId = im.groupOrEmpty(2).toIntOrNull() ?: continue
-            covers[bookId] = absolutizeCover(im.groupOrEmpty(1))
-        }
-        val bm = SEARCH_BOOK_LINK.matcher(scope)
-        while (bm.find()) {
-            val book = homeBookAt(bm) ?: continue
-            if (book.name == "我要阅读") continue
-            if (!seen.add(book.id)) continue
-            results.add(SearchResult(book.id, book.name, covers[book.id]))
-        }
-        return results
+        if (!m.find()) return emptyList()
+        return parseBookCards(m.groupOrEmpty(1))
     }
 
     // ------------------------------------------------------------------ //
@@ -249,19 +388,7 @@ object Parsers {
                 .trim()
             if (title.isEmpty()) continue
 
-            val books = mutableListOf<HomeBook>()
-            val seen = mutableSetOf<Int>()
-            val bm = HOME_BOOK_LINK.matcher(part)
-            while (bm.find()) {
-                val whole = bm.groupOrEmpty(0)
-                val id = bm.groupOrEmpty(1).toIntOrNull() ?: continue
-                if (!seen.add(id)) continue
-                val titleAttr = LINK_TITLE.matcher(whole).let { if (it.find()) it.groupOrEmpty(1) else null }
-                val name = if (titleAttr != null) clean(titleAttr)
-                else clean(stripTags(bm.groupOrEmpty(2)))
-                val cover = IMG_SRC.matcher(whole).let { if (it.find()) it.groupOrEmpty(1) else null }
-                if (name.isNotEmpty()) books.add(HomeBook(id, name, cover))
-            }
+            val books = parseBookCards(part)
             if (books.isEmpty()) continue
             sections.add(HomeSection(title, books))
         }
@@ -269,24 +396,8 @@ object Parsers {
     }
 
     // ------------------------------------------------------------------ //
-    /** Parse a book result page (search / tag / list) into books with covers. */
-    fun parseBookList(html: String): List<HomeBook> {
-        val map = LinkedHashMap<Int, HomeBook>()
-        val bm = HOME_BOOK_LINK.matcher(html)
-        while (bm.find()) {
-            // 书名/封面解析与 parseSearchResults 完全共用 homeBookAt，
-            // 封面同样经 absolutizeCover 补全域名（原实现只在搜索结果里补全，
-            // 标签书单的相对路径 /image/… 会直接交给 Coil 导致加载失败）。
-            val book = homeBookAt(bm) ?: continue
-            val existing = map[book.id]
-            if (existing == null) {
-                map[book.id] = book
-            } else if (existing.coverUrl == null && book.coverUrl != null) {
-                map[book.id] = existing.copy(coverUrl = book.coverUrl)
-            }
-        }
-        return map.values.toList()
-    }
+    /** Parse a book result page (search / tag / list) into books with full list-card metadata. */
+    fun parseBookList(html: String): List<HomeBook> = parseBookCards(html)
 
     // ------------------------------------------------------------------ //
     fun parseChapterIndex(html: String): List<Volume> {

@@ -17,6 +17,8 @@ object Routes {
     const val ACCOUNT = "settings/account"
     /** 多书架：管理书架（新建/重命名/删除）。 */
     const val SHELF_MANAGE = "shelf/manage"
+    /** 书架更新通知（探索页右上角入口）。 */
+    const val SHELF_UPDATES = "shelf/updates"
     const val ABOUT = "about"
     const val DOWNLOADS = "downloads"
     const val STATS = "stats"

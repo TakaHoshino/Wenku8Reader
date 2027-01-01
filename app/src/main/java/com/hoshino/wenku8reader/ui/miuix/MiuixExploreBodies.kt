@@ -1,22 +1,17 @@
 package com.hoshino.wenku8reader.ui.miuix
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.MenuBook
@@ -24,28 +19,21 @@ import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.Coil
 import com.hoshino.wenku8reader.R
+import com.hoshino.wenku8reader.data.HomeBook
 import com.hoshino.wenku8reader.data.HomeSection
-import com.hoshino.wenku8reader.ui.common.CoverImage
 import com.hoshino.wenku8reader.ui.common.coverImageRequest
 import com.hoshino.wenku8reader.ui.explore.ExploreUiState
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.VerticalScrollBar
@@ -63,17 +51,24 @@ internal fun MiuixHomeBody(
     onRefresh: () -> Unit,
 ) {
     val listState = rememberLazyListState()
-    // 与 Material 版相同的封面预取：滚动时提前解码下面两个区块的封面，
-    // 避免「区块组合 + 图片解码」挤在同一帧。
     val context = LocalContext.current
     val density = LocalDensity.current
     val imageLoader = remember { Coil.imageLoader(context) }
-    LaunchedEffect(ui.sections) {
+    val sectionStarts = remember(ui.sections) {
+        buildList {
+            var index = 1
+            ui.sections.forEach { section ->
+                add(index)
+                index += 1 + section.books.take(10).size
+            }
+        }
+    }
+    LaunchedEffect(ui.sections, sectionStarts) {
         snapshotFlow { listState.firstVisibleItemIndex }
             .collect { index ->
-                val sectionIdx = index - 1
-                if (sectionIdx in 0 until ui.sections.lastIndex) {
-                    ui.sections.drop(sectionIdx + 1).take(2).forEach { section ->
+                val sectionIndex = sectionStarts.indexOfLast { it <= index }
+                if (sectionIndex >= 0) {
+                    ui.sections.drop(sectionIndex + 1).take(2).forEach { section ->
                         section.books.forEach { book ->
                             book.coverUrl?.let { url ->
                                 runCatching {
@@ -81,8 +76,8 @@ internal fun MiuixHomeBody(
                                         coverImageRequest(
                                             context = context,
                                             url = url,
-                                            widthPx = with(density) { 104.dp.roundToPx() },
-                                            heightPx = with(density) { 146.dp.roundToPx() },
+                                            widthPx = with(density) { 96.dp.roundToPx() },
+                                            heightPx = with(density) { 144.dp.roundToPx() },
                                         ),
                                     )
                                 }
@@ -139,12 +134,27 @@ internal fun MiuixHomeBody(
                         )
                     }
                 }
-                items(ui.sections, key = { it.title }, contentType = { "section" }) { section ->
-                    MiuixHomeSectionBlock(section = section, onOpenBook = onOpenBook)
+                ui.sections.forEachIndexed { sectionIndex, section ->
+                    item(
+                        key = "section_${sectionIndex}_${section.title}",
+                        contentType = "section_header",
+                    ) {
+                        MiuixHomeSectionHeader(section)
+                    }
+                    val books = section.books.take(10)
+                    items(
+                        items = books,
+                        key = { "book_${sectionIndex}_${it.id}" },
+                        contentType = { "book_card" },
+                    ) { book ->
+                        MiuixBookListCard(
+                            book = book,
+                            onClick = { onOpenBook(book.id) },
+                        )
+                    }
                 }
                 item(key = "tail") { Spacer(Modifier.height(24.dp + LocalFloatingBarInset.current)) }
             }
-            // 长列表右侧的 miuix 滚动条（与目录页、书单页一致）
             VerticalScrollBar(
                 adapter = rememberScrollBarAdapter(listState),
                 modifier = Modifier.align(Alignment.CenterEnd),
@@ -154,73 +164,15 @@ internal fun MiuixHomeBody(
 }
 
 @Composable
-internal fun MiuixHomeSectionBlock(section: HomeSection, onOpenBook: (Int) -> Unit) {
-    Column(Modifier.fillMaxWidth()) {
-        Text(
-            text = section.title,
-            style = MiuixTheme.textStyles.title4,
-            color = MiuixTheme.colorScheme.onBackground,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(start = 16.dp, top = 14.dp, bottom = 6.dp),
-        )
-        if (section.books.any { it.coverUrl != null }) {
-            LazyRow(
-                Modifier.fillMaxWidth(),
-                contentPadding = PaddingValues(horizontal = 16.dp),
-            ) {
-                items(section.books.take(10), key = { it.id }) { book ->
-                    MiuixCoverCard(book, onOpenBook)
-                }
-            }
-        } else {
-            // 纯文字榜单：miuix 卡片 + 序号列表
-            MiuixRankCard(section = section, onOpenBook = onOpenBook)
-        }
-    }
-}
-
-/** 文字榜单卡片：序号 + 书名，整行可点。 */
-@Composable
-internal fun MiuixRankCard(section: HomeSection, onOpenBook: (Int) -> Unit) {
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp),
-        cornerRadius = 16.dp,
-        insideMargin = PaddingValues(vertical = 4.dp),
-        colors = CardDefaults.defaultColors(
-            color = MiuixTheme.colorScheme.surfaceContainer,
-            contentColor = MiuixTheme.colorScheme.onSurfaceContainer,
-        ),
-    ) {
-        Column(Modifier.padding(horizontal = 16.dp)) {
-            section.books.take(10).forEachIndexed { index, book ->
-                Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .clickable { onOpenBook(book.id) }
-                        .padding(vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        text = "${index + 1}",
-                        style = MiuixTheme.textStyles.body1,
-                        color = MiuixTheme.colorScheme.primary,
-                        modifier = Modifier.width(28.dp),
-                    )
-                    Text(
-                        text = book.name,
-                        style = MiuixTheme.textStyles.body1,
-                        color = MiuixTheme.colorScheme.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-            }
-        }
-    }
+internal fun MiuixHomeSectionHeader(section: HomeSection) {
+    Text(
+        text = section.title,
+        style = MiuixTheme.textStyles.title4,
+        color = MiuixTheme.colorScheme.onBackground,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        modifier = Modifier.padding(start = 16.dp, top = 14.dp, bottom = 6.dp),
+    )
 }
 
 // ------------------------------------------------------------------ //
@@ -287,7 +239,7 @@ internal fun MiuixTagsBody(
 @Composable
 internal fun MiuixTagRow(
     tag: String,
-    books: List<com.hoshino.wenku8reader.data.HomeBook>,
+    books: List<HomeBook>,
     loading: Boolean,
     failed: Boolean,
     generation: Int,
@@ -296,7 +248,6 @@ internal fun MiuixTagRow(
     onOpenBook: (Int) -> Unit,
     onOpenTag: (String) -> Unit,
 ) {
-    // 行进入组合 = 滚动到可见区域：这时才发起该标签的预览请求（与 Material 版同策略）
     LaunchedEffect(tag, generation) { onLoadTagPreview(tag) }
 
     Column(Modifier.fillMaxWidth()) {
@@ -327,18 +278,17 @@ internal fun MiuixTagRow(
             )
         }
         when {
-            books.isNotEmpty() -> LazyRow(
-                Modifier.fillMaxWidth(),
-                contentPadding = PaddingValues(horizontal = 16.dp),
-            ) {
-                items(books, key = { it.id }) { book ->
-                    MiuixCoverCard(book, onOpenBook)
+            books.isNotEmpty() -> Column(Modifier.fillMaxWidth()) {
+                books.forEach { book ->
+                    MiuixBookListCard(
+                        book = book,
+                        onClick = { onOpenBook(book.id) },
+                    )
                 }
             }
 
-            loading -> MiuixCoverPlaceholderRow()
+            loading -> MiuixBookListCardPlaceholder()
 
-            // 加载失败：给一条明确的可点重试（以前与"没有书"长得一样，只能干等）
             failed -> Text(
                 text = stringResource(R.string.explore_tag_preview_failed),
                 style = MiuixTheme.textStyles.footnote1,
@@ -349,29 +299,7 @@ internal fun MiuixTagRow(
                     .padding(start = 16.dp, top = 2.dp, bottom = 10.dp),
             )
 
-            // 已加载但没有书：只保留可点击的分类标题（可进入"查看全部"）
             else -> Unit
-        }
-    }
-}
-
-/** 预览加载中的占位：尺寸与 [MiuixCoverCard] 一致，避免加载完成后布局跳动。 */
-@Composable
-internal fun MiuixCoverPlaceholderRow() {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp),
-    ) {
-        repeat(4) {
-            Box(
-                Modifier
-                    .padding(4.dp)
-                    .width(104.dp)
-                    .height(146.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(MiuixTheme.colorScheme.surfaceContainerHighest),
-            )
         }
     }
 }
@@ -394,13 +322,10 @@ internal fun MiuixSearchBody(ui: ExploreUiState, onOpenBook: (Int) -> Unit) {
 
         ui.results.isNotEmpty() -> LazyColumn(Modifier.fillMaxSize()) {
             items(ui.results, key = { it.id }) { result ->
-                MiuixCoverRow(
-                    coverUrl = result.coverUrl,
-                    title = result.name,
-                    summary = stringResource(R.string.search_result_id, result.id),
+                MiuixBookListCard(
+                    book = result,
                     onClick = { onOpenBook(result.id) },
                 )
-                MiuixRowDivider(startIndent = 76.dp)
             }
             item(key = "tail") { Spacer(Modifier.height(24.dp + LocalFloatingBarInset.current)) }
         }
@@ -409,42 +334,6 @@ internal fun MiuixSearchBody(ui: ExploreUiState, onOpenBook: (Int) -> Unit) {
             title = stringResource(R.string.search_press_to_search),
             icon = Icons.Filled.Search,
             modifier = Modifier.fillMaxSize(),
-        )
-    }
-}
-
-// ------------------------------------------------------------------ //
-// 共用小件
-// ------------------------------------------------------------------ //
-
-/** 封面卡片：104×146 封面 + 两行书名（HyperOS 书城的卡片形态）。 */
-@Composable
-internal fun MiuixCoverCard(
-    book: com.hoshino.wenku8reader.data.HomeBook,
-    onOpenBook: (Int) -> Unit,
-) {
-    Column(
-        Modifier
-            .width(112.dp)
-            .padding(4.dp)
-            .clickable { onOpenBook(book.id) },
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        CoverImage(
-            url = book.coverUrl,
-            width = 104.dp,
-            height = 146.dp,
-            contentDescription = book.name,
-            cornerRadius = 12.dp,
-        )
-        Spacer(Modifier.height(6.dp))
-        Text(
-            text = book.name,
-            style = MiuixTheme.textStyles.footnote2,
-            color = MiuixTheme.colorScheme.onSurface,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-            textAlign = TextAlign.Center,
         )
     }
 }

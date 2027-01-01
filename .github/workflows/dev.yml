@@ -1,7 +1,8 @@
 # 开发分支（dev）构建工作流
 # - 触发：仅手动 workflow_dispatch（推送到 dev 不再自动构建或发布）
 # - 行为：构建 Release APK（正式签名）并作为 Actions Artifact + GitHub Prerelease 产出
-#   · versionName = 与 master 同一套语义版本系统 + `-dev.<run_number>` 后缀
+#   · versionName = 与 master 同一套版本策略 + `-dev.<run_number>` 后缀
+#     （auto：feat/fix/perf 仅升修订号 Z；minor/major 需手动选择；BREAKING 自动升 X）
 #   · versionCode = 2_030_000_000 + 自 2026-01-01 UTC 起的分钟数
 #     （跨工作流单调递增、必然大于历史已装版本，且分钟粒度避免同小时撞号；见 VERSIONING.md §2）
 # - 产物下载：Actions 页面 → 选中本次运行 → Artifacts（右上角）
@@ -18,6 +19,17 @@ name: Dev Build
 
 on:
   workflow_dispatch:
+    inputs:
+      version_bump:
+        description: '版本策略：auto 默认功能/修复仅升 Z；minor/major 需明确选择'
+        required: true
+        default: auto
+        type: choice
+        options:
+          - auto
+          - patch
+          - minor
+          - major
 
 # 顶层最小权限：写权限只授予 publish job
 permissions:
@@ -51,18 +63,20 @@ jobs:
       - name: 校验 Gradle Wrapper
         uses: gradle/actions/wrapper-validation@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
 
-      # ---- 语义版本号：与 master 同一套规则（解析最近 tag 之后的 Conventional Commits）----
+      # ---- 版本策略：默认自动升级，但向后兼容的小功能只升修订号 Z ----
       # 注意：必须用内联 run 步骤写 $GITHUB_OUTPUT——composite action 的输出
       # 在此环境不生效（曾导致 versionName 为空、release tag 变成 "v"）。
       - name: 解析下一个版本
         id: version
         shell: bash
+        env:
+          REQUESTED_BUMP: ${{ inputs.version_bump || 'auto' }}
         run: |
           set -euo pipefail
 
           # 上一个正式版 vX.Y.Z 标签；无标签则从 0.0.0 起算。
           # 必须排除 prerelease 标签（vX.Y.Z-dev.N，含 "-"）——否则 dev 测试版 tag 会
-          # 被当作基准，版本号随每次构建虚高（0.2.0 → 0.3.0-dev → 0.4.0-dev）。
+          # 被当作基准，版本号随每次构建虚高。
           LAST_TAG="$(git tag --list 'v*' | grep -v -- '-' | sort -V | tail -n 1 || true)"
           BASE="${LAST_TAG#v}"
           BASE="${BASE:-0.0.0}"
@@ -74,21 +88,34 @@ jobs:
             exit 1
           fi
 
+          REQUESTED_BUMP="${REQUESTED_BUMP:-auto}"
+          case "$REQUESTED_BUMP" in
+            auto|patch|minor|major) ;;
+            *)
+              echo "::error::非法版本策略：'$REQUESTED_BUMP'（可选 auto/patch/minor/major）"
+              exit 1
+              ;;
+          esac
+
+          # 破坏性变更始终优先升主版本。
           # breaking 只认规范写法：subject 中的 `<type>!:`，或正文中以 BREAKING CHANGE 开头的行。
-          # 切勿用未锚定的 `!` 匹配（正文里的代码片段如 Kotlin 非空断言会被误判成重大变更）。
+          # 切勿用未锚定的 `!` 匹配（正文里的 Kotlin 非空断言会被误判成重大变更）。
+          # 注意 `git log --format=%B` 会给正文加缩进，故正文匹配需容忍前导空白。
           if git log "$RANGE" --format=%s | grep -qE '^[a-zA-Z]+(\([^)]*\))?!:' \
              || git log "$RANGE" --format=%B | grep -qE '^[[:space:]]*BREAKING[ -]CHANGE:'; then
             BUMP="major"
-          elif git log "$RANGE" --format=%s | grep -qE '^feat(\([^)]*\))?!?:'; then
-            BUMP="minor"
-          elif git log "$RANGE" --format=%s | grep -qE '^(fix|perf)(\([^)]*\))?!?:'; then
+          elif [ "$REQUESTED_BUMP" != "auto" ]; then
+            # 只有手动触发时明确选择 patch/minor/major 才强制升级；minor 不再被 feat 自动触发。
+            BUMP="$REQUESTED_BUMP"
+          elif git log "$RANGE" --format=%s | grep -qE '^(feat|fix|perf)(\([^)]*\))?!?:'; then
+            # 向后兼容的新功能、修复和性能优化默认只升修订号 Z。
             BUMP="patch"
           else
             BUMP="none"
           fi
 
           if [ "$BUMP" = "none" ]; then
-            # 无 feat/fix 变更：沿用基准版本号（仍会出测试包，供日常回归验证）
+            echo "本次提交无 feat/fix/perf/breaking 变更：沿用基准版本 ${BASE}（仍产出测试包）"
             echo "version=${BASE}" >> "$GITHUB_OUTPUT"
             exit 0
           fi
@@ -99,6 +126,7 @@ jobs:
             minor) NM=$BM;        NA=$((BA + 1)); NP=0 ;;
             patch) NM=$BM;        NA=$BA;         NP=$((BP + 1)) ;;
           esac
+          echo "版本解析：基准=${BASE} 策略=${REQUESTED_BUMP} 升级=${BUMP} 结果=${NM}.${NA}.${NP}"
           echo "version=${NM}.${NA}.${NP}" >> "$GITHUB_OUTPUT"
 
       - name: 设置 JDK 17

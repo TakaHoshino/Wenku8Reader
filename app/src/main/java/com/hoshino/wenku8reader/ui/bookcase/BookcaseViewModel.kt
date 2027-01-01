@@ -53,6 +53,10 @@ data class BookcaseEntry(
     val status: String = "",
     val lastUpdate: String = "",
     val wordCount: Int = 0,
+    /** 站点原文的字数文案（如 `390K`），用于列表卡片展示；排序仍使用 [wordCount]。 */
+    val wordCountText: String = "",
+    /** 详情页简介；站点书架无法补全时为空，列表卡片会省略这一行。 */
+    val description: String = "",
     val addedAt: Long = 0L,
     val progressTotal: Int = 0,
     /** 已读章节数：目录页标记"已读"的章节（finishedChapters）数量。 */
@@ -355,6 +359,8 @@ class BookcaseViewModel(
             status = book.status,
             lastUpdate = book.lastUpdate,
             wordCount = parseWordCount(book.wordCount),
+            wordCountText = book.wordCount,
+            description = book.description,
             addedAt = addedAt,
             progressTotal = p?.totalChapters ?: 0,
             readCount = p?.finishedCids?.size ?: 0,

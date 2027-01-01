@@ -46,6 +46,7 @@ import com.hoshino.wenku8reader.ui.AppViewModelProvider
 import com.hoshino.wenku8reader.ui.components.ExpressiveToggleGroup
 import com.hoshino.wenku8reader.ui.components.ExpressiveTopAppBar
 import com.hoshino.wenku8reader.ui.components.ExpressiveScaffold
+import com.hoshino.wenku8reader.ui.shelf.ShelfUpdateButton
 
 /*
  * 探索模块页面入口与组合层。
@@ -70,6 +71,8 @@ fun ExplorePage(
     onOpenTag: (String) -> Unit,
     onOpenDownloads: () -> Unit,
     onSearch: (String, Boolean) -> Unit,
+    onOpenUpdates: () -> Unit = {},
+    unreadUpdates: Int = 0,
     vm: ExploreViewModel = viewModel(factory = AppViewModelProvider.Factory),
 ) {
     val ui by vm.ui.collectAsStateWithLifecycle()
@@ -92,6 +95,12 @@ fun ExplorePage(
                             contentDescription = stringResource(R.string.action_downloads),
                         )
                     }
+                    // 书架更新通知：放在最右（下载按钮右侧），未读时带数字红点
+                    ShelfUpdateButton(
+                        unreadCount = unreadUpdates,
+                        contentDescription = stringResource(R.string.shelf_updates_open, unreadUpdates),
+                        onClick = onOpenUpdates,
+                    )
                 },
                 windowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
             )

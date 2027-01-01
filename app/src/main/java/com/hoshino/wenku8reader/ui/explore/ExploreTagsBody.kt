@@ -1,22 +1,16 @@
 package com.hoshino.wenku8reader.ui.explore
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.Icon
@@ -27,22 +21,20 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.hoshino.wenku8reader.R
 import com.hoshino.wenku8reader.data.HomeBook
+import com.hoshino.wenku8reader.ui.components.BookListCard
+import com.hoshino.wenku8reader.ui.components.BookListCardPlaceholder
 import com.hoshino.wenku8reader.ui.components.ExpressiveEmptyState
 import com.hoshino.wenku8reader.ui.components.ExpressiveLoadingIndicator
 
 /**
  * 探索页「标签」页签正文。
  *
- * 加载策略（2026-09 调整）：标签清单来自内置常量（秒回），**每个标签的书籍预览在
- * 该行进入可见区域时才请求**（[LaunchedEffect] + LazyColumn 的按需组合）。
- * 原实现一进标签页就把 50 个标签全部抓一遍：请求量是用户实际浏览量的十几倍，
- * 且全部要过站点约 600ms/次的全局节流，首屏常常等十几秒。
+ * 标签预览仍在该行进入可见区域时才请求；每类书的预览改为与全应用一致的纵向大卡片。
  */
 @Composable
 internal fun TagsBody(
@@ -87,7 +79,7 @@ internal fun TagsBody(
                     onOpenTag = onOpenTag,
                 )
             }
-            item { Spacer(Modifier.height(24.dp)) }
+            item(key = "tail") { Spacer(Modifier.height(24.dp)) }
         }
     }
 }
@@ -111,9 +103,8 @@ private fun TagRow(
         Row(
             Modifier
                 .fillMaxWidth()
-                // 同屏最多几行可见：用普通 clickable（波纹由全局 LocalIndication 提供）
                 .clickable { onOpenTag(tag) }
-                .padding(horizontal = 20.dp, vertical = 4.dp),
+                .padding(horizontal = 20.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
@@ -133,18 +124,17 @@ private fun TagRow(
             )
         }
         when {
-            books.isNotEmpty() -> LazyRow(
-                Modifier.fillMaxWidth(),
-                contentPadding = PaddingValues(horizontal = 16.dp),
-            ) {
-                items(books, key = { it.id }) { b ->
-                    HomeCoverCard(b, onOpenBook)
+            books.isNotEmpty() -> Column(Modifier.fillMaxWidth()) {
+                books.forEach { book ->
+                    BookListCard(
+                        book = book,
+                        onClick = { onOpenBook(book.id) },
+                    )
                 }
             }
 
-            loading -> CoverPlaceholderRow()
+            loading -> BookListCardPlaceholder()
 
-            // 加载失败：明确提示 + 点击重试（以前与"没有书"无法区分，且不会重试）
             failed -> Text(
                 text = stringResource(R.string.explore_tag_preview_failed),
                 style = MaterialTheme.typography.labelMedium,
@@ -155,29 +145,7 @@ private fun TagRow(
                     .padding(start = 20.dp, top = 2.dp, bottom = 10.dp),
             )
 
-            // 已加载但没有书：只保留可点击的分类标题（可进入"查看全部"）
             else -> Unit
-        }
-    }
-}
-
-/** 预览加载中的占位封面：尺寸与 [HomeCoverCard] 一致，避免加载完成后布局跳动。 */
-@Composable
-private fun CoverPlaceholderRow() {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp),
-    ) {
-        repeat(4) {
-            Box(
-                Modifier
-                    .padding(4.dp)
-                    .width(104.dp)
-                    .height(146.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(MaterialTheme.colorScheme.surfaceContainerHighest),
-            )
         }
     }
 }

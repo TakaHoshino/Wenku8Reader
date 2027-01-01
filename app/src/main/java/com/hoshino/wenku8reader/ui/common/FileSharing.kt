@@ -27,4 +27,4 @@ internal fun readTextFromUri(context: Context, uri: Uri): String? =
         context.contentResolver.openInputStream(uri)?.use { input ->
             input.bufferedReader(Charsets.UTF_8).readText()
         }
-    }.getOrNull()
+    }.getOrNull()?.trim()?.removePrefix("\uFEFF")?.takeIf { it.isNotEmpty() }

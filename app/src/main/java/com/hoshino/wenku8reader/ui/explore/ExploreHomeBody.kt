@@ -1,22 +1,15 @@
 package com.hoshino.wenku8reader.ui.explore
 
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.Icon
@@ -37,15 +30,14 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.Coil
 import com.hoshino.wenku8reader.R
-import com.hoshino.wenku8reader.data.HomeSection
 import com.hoshino.wenku8reader.ui.common.coverImageRequest
+import com.hoshino.wenku8reader.ui.components.BookListCard
 import com.hoshino.wenku8reader.ui.components.ExpressiveEmptyState
 import com.hoshino.wenku8reader.ui.components.ExpressiveLoadingIndicator
-import com.hoshino.wenku8reader.ui.components.TonalCard
 
 /**
- * 探索页「推荐」页签正文（从 `ExploreScreen.kt` 拆出，见评估报告 2.5-3）。
- * 含区块列表 + 封面预取逻辑；`ExploreScreen.kt` 只保留页面入口与组合。
+ * 探索页「推荐」页签正文：区块标题 + 纵向大卡片列表，并保留封面预取。
+ * 每个区块最多展示 10 本；卡片直接作为 LazyColumn 项，避免嵌套无界纵向列表。
  */
 @Composable
 internal fun HomeBody(
@@ -54,29 +46,33 @@ internal fun HomeBody(
     onRefresh: () -> Unit,
 ) {
     val listState = rememberLazyListState()
-    // 参考 LightNovelReader：滚动时预取下一个区块的封面，进入视口时图片已就绪，
-    // 避免「区块组合 + 图片解码」在同一帧爆发导致的卡顿。
     val context = LocalContext.current
     val density = LocalDensity.current
     val imageLoader = remember { Coil.imageLoader(context) }
-    LaunchedEffect(ui.sections) {
+    val sectionStarts = remember(ui.sections) {
+        buildList {
+            var index = 1 // 0 是「今日书库」标题行
+            ui.sections.forEach { section ->
+                add(index)
+                index += 1 + section.books.take(10).size
+            }
+        }
+    }
+    LaunchedEffect(ui.sections, sectionStarts) {
         snapshotFlow { listState.firstVisibleItemIndex }
-            .collect { idx ->
-                // 首项是「今日书库」标题行（index 0），其后为区块
-                val sectionIdx = idx - 1
-                if (sectionIdx in 0 until ui.sections.lastIndex) {
-                    ui.sections.drop(sectionIdx + 1).take(2).forEach { section ->
-                        section.books.forEach { b ->
-                            b.coverUrl?.let { url ->
+            .collect { index ->
+                val sectionIndex = sectionStarts.indexOfLast { it <= index }
+                if (sectionIndex >= 0) {
+                    ui.sections.drop(sectionIndex + 1).take(2).forEach { section ->
+                        section.books.forEach { book ->
+                            book.coverUrl?.let { url ->
                                 runCatching {
                                     imageLoader.enqueue(
-                                        // 与 [rememberCoverRequest] 共用同一构建器：
-                                        // 防盗链 Referer 只出自 Wenku8Hosts.IMAGE_REFERER 一处
                                         coverImageRequest(
                                             context = context,
                                             url = url,
-                                            widthPx = with(density) { 104.dp.roundToPx() },
-                                            heightPx = with(density) { 146.dp.roundToPx() },
+                                            widthPx = with(density) { 96.dp.roundToPx() },
+                                            heightPx = with(density) { 144.dp.roundToPx() },
                                         )
                                     )
                                 }
@@ -116,7 +112,7 @@ internal fun HomeBody(
             Modifier.fillMaxSize(),
             state = listState,
         ) {
-            item {
+            item(key = "subtitle") {
                 Row(
                     Modifier
                         .fillMaxWidth()
@@ -133,69 +129,32 @@ internal fun HomeBody(
                     }
                 }
             }
-            items(ui.sections, key = { it.title }, contentType = { "section" }) { section ->
-                HomeSectionBlock(section, onOpenBook)
-            }
-            item { Spacer(Modifier.height(24.dp)) }
-        }
-    }
-}
-
-@Composable
-private fun HomeSectionBlock(section: HomeSection, onOpenBook: (Int) -> Unit) {
-    Column(Modifier.fillMaxWidth()) {
-        Text(
-            section.title,
-            style = MaterialTheme.typography.titleMedium,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(start = 20.dp, top = 12.dp, bottom = 4.dp),
-        )
-        if (section.books.any { it.coverUrl != null }) {
-            // 每个栏目最多 10 本；LazyRow 仍只组合视口附近的封面。
-            LazyRow(
-                Modifier.fillMaxWidth(),
-                contentPadding = PaddingValues(horizontal = 16.dp),
-            ) {
-                items(section.books.take(10), key = { it.id }) { b ->
-                    HomeCoverCard(b, onOpenBook)
+            ui.sections.forEachIndexed { sectionIndex, section ->
+                item(
+                    key = "section_${sectionIndex}_${section.title}",
+                    contentType = "section_header",
+                ) {
+                    Text(
+                        section.title,
+                        style = MaterialTheme.typography.titleMedium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(start = 20.dp, top = 14.dp, bottom = 4.dp),
+                    )
+                }
+                val books = section.books.take(10)
+                items(
+                    items = books,
+                    key = { "book_${sectionIndex}_${it.id}" },
+                    contentType = { "book_card" },
+                ) { book ->
+                    BookListCard(
+                        book = book,
+                        onClick = { onOpenBook(book.id) },
+                    )
                 }
             }
-        } else {
-            // 纯文字榜单：surfaceBright 卡片
-            TonalCard(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp),
-            ) {
-                Column(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
-                    section.books.take(10).forEachIndexed { i, b ->
-                        Row(
-                            Modifier
-                                .fillMaxWidth()
-                                // 榜单每行一条、同屏最多 10 条：用普通 clickable 替代
-                                // pressClickable，避免为每行常驻 pressed 状态与动画
-                                .clickable { onOpenBook(b.id) }
-                                .padding(vertical = 8.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Text(
-                                "${i + 1}",
-                                style = MaterialTheme.typography.titleMedium,
-                                color = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.width(28.dp),
-                            )
-                            Text(
-                                b.name,
-                                style = MaterialTheme.typography.bodyMedium,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.weight(1f),
-                            )
-                        }
-                    }
-                }
-            }
+            item(key = "tail") { Spacer(Modifier.height(24.dp)) }
         }
     }
 }

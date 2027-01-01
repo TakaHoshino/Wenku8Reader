@@ -692,7 +692,7 @@ linesPerPage  = floor(maxHeightPx / lineHeightPx)        // lineHeight = fontSiz
 - **详情页增强**（§4.8）：作者高亮跳转、Tag 跳转、独立目录页（分卷折叠 + 已读标记 + 重读重置）、书架已读统计。
 - **标签分页**：`tagBooks(tag, page)`，「查看全部」逐页加载该标签全部书籍（去重 + 空页停止）。
 - **全局点击振动**（§5.4 `HapticIndication`）：设置页「外观」新增「触觉反馈」开关 + 振动强度滑动条（0-100 → Vibrator 幅度 1-255）。
-- **CI**：dev 分支独立构建工作流（仅构建、不发布）；语义版本解析**必须用内联 run 步骤**（composite action 输出在本环境失效，曾导致 tag 变 `v`——见 VERSIONING.md §8 教训）；versionCode 为「`2_030_000_000` + 自 2026-01-01 起的分钟数」（跨工作流单调递增、分钟粒度）。
+- **CI**：dev 分支独立构建工作流（手动触发）；版本解析**必须用内联 run 步骤**（composite action 输出在本环境失效，曾导致 tag 变 `v`——见 VERSIONING.md §8 教训）；默认 `auto` 下普通功能/修复只升修订号 `Z`，`minor` 仅在手动选择 `version_bump=minor` 时升级；versionCode 为「`2_030_000_000` + 自 2026-01-01 起的分钟数」（跨工作流单调递增、分钟粒度）。
 - **账户登录与网站书架**（§4.11，实验性，依赖多书架）：`AccountStore` 只记激活/上次用户名（**不存密码**）、
   `Wenku8Client` 增 `onUserSessionLost` 回落钩子与站方书架增删（`addbookcase.php` / `bookcase.php?delid=`）、
   两套账户二级页 + 设置页账户摘要联动、书架切换条末尾的「Wenku8书架」。
@@ -709,8 +709,8 @@ linesPerPage  = floor(maxHeightPx / lineHeightPx)        // lineHeight = fontSiz
 
 ## 8. 参考文档与版本管理
 
-- 版本号管理方案见根目录 **`VERSIONING.md`**（versionName SemVer + versionCode 时间基准（分钟粒度）、发布三件套、dev 分支只构建不发布）。
-- **CI 经验**：`release.yml`（手动触发：语义版本解析 + 构建 + tag + Release）与 `dev.yml`（手动触发：仅构建上传 Artifact）。两者都会把 `WENKU8_JIEQI_USER_INFO` / `WENKU8_JIEQI_VISIT_INFO` Secrets 作为环境变量传给 Gradle。⚠️ 版本解析必须用**内联 run 步骤**写 `$GITHUB_OUTPUT`——composite action 的输出在本环境不生效（曾导致 release tag 变成 `v`、versionName 为空）。
+- 版本号管理方案见根目录 **`VERSIONING.md`**（`versionName` 的 `X.Y.Z` + 手动选择的 `version_bump` 策略 + `versionCode` 时间基准（分钟粒度）；小功能默认只升 `Z`，`minor` 需明确选择）。
+- **CI 经验**：`release.yml`（手动触发：版本策略解析 + 构建 + tag + Release）与 `dev.yml`（手动触发：构建并上传 Artifact/预发布）。两者均提供 `version_bump` 输入（`auto` / `patch` / `minor` / `major`）：`auto` 下 `feat`/`fix`/`perf` 只升修订号，`minor` 仅在明确选择时升级；破坏性变更始终升主版本。两者都会把 `WENKU8_JIEQI_USER_INFO` / `WENKU8_JIEQI_VISIT_INFO` Secrets 作为环境变量传给 Gradle。⚠️ 版本解析必须用**内联 run 步骤**写 `$GITHUB_OUTPUT`——composite action 的输出在本环境不生效（曾导致 release tag 变成 `v`、versionName 为空）。
 
 `技术性文档(只读勿动)/`：
 - `wenku8-api.md` —— wenku8.net 全接口逆向文档（登录/搜索/详情/目录/正文/下载/书架、编码约定、限流策略）。**优先读它再改数据层。**

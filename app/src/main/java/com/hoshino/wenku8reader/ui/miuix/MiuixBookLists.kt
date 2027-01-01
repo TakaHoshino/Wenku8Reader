@@ -17,7 +17,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -43,7 +42,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
  * 两页形态相同（封面行列表 + 分页加载更多），因此放在一起；与 Material 版
  * （`ui/author/AuthorBooksScreen.kt`、`ui/explore/TagBooksScreen.kt`）完全独立：
  * 小标题顶栏、miuix 行、miuix 滚动条、miuix 加载态，逻辑仍复用各自的 ViewModel。
- * 行组件复用基础件 [MiuixCoverRow]。
+ * 书籍项统一复用 [MiuixBookListCard]。
  */
 
 /** 作者作品页：`ui/author/AuthorBooksScreen.kt` 的 MIUIX 版本。 */
@@ -78,12 +77,10 @@ fun MiuixAuthorBooksPage(
                 modifier = Modifier.fillMaxSize().padding(inner),
             ) {
                 items(ui.books, key = { it.id }) { book ->
-                    MiuixCoverRow(
-                        coverUrl = book.coverUrl,
-                        title = book.name,
+                    MiuixBookListCard(
+                        book = book,
                         onClick = { onOpenBook(book.id) },
                     )
-                    MiuixRowDivider(startIndent = 76.dp)
                 }
             }
         }
@@ -120,12 +117,10 @@ fun MiuixTagBooksPage(
 
             else -> MiuixBookList(modifier = Modifier.fillMaxSize().padding(inner)) {
                 items(ui.books, key = { it.id }) { book ->
-                    MiuixCoverRow(
-                        coverUrl = book.coverUrl,
-                        title = book.name,
+                    MiuixBookListCard(
+                        book = book,
                         onClick = { onOpenBook(book.id) },
                     )
-                    MiuixRowDivider(startIndent = 76.dp)
                 }
                 if (ui.hasMore) {
                     item(key = "load_more") {
@@ -170,8 +165,6 @@ private fun MiuixBookList(
     content: androidx.compose.foundation.lazy.LazyListScope.() -> Unit,
 ) {
     val listState = rememberLazyListState()
-    // 每页进入时回到顶部：从详情返回其它书单不会停在上一本的位置
-    LaunchedEffect(Unit) { listState.scrollToItem(0) }
 
     Box(modifier) {
         LazyColumn(

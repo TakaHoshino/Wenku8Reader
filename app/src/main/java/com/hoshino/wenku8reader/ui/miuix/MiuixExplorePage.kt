@@ -35,6 +35,7 @@ import com.hoshino.wenku8reader.ui.AppViewModelProvider
 import com.hoshino.wenku8reader.ui.common.CoverImage
 import com.hoshino.wenku8reader.ui.explore.ExploreMode
 import com.hoshino.wenku8reader.ui.explore.ExploreViewModel
+import com.hoshino.wenku8reader.ui.shelf.ShelfUpdateButton
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.TabRow
@@ -58,6 +59,8 @@ fun MiuixExplorePage(
     onOpenTag: (String) -> Unit,
     onOpenDownloads: () -> Unit,
     onSearch: (String, Boolean) -> Unit,
+    onOpenUpdates: () -> Unit = {},
+    unreadUpdates: Int = 0,
     vm: ExploreViewModel = viewModel(factory = AppViewModelProvider.Factory),
 ) {
     val ui by vm.ui.collectAsStateWithLifecycle()
@@ -75,6 +78,12 @@ fun MiuixExplorePage(
                 icon = Icons.Filled.Download,
                 contentDescription = stringResource(R.string.action_downloads),
                 onClick = onOpenDownloads,
+            )
+            // 书架更新通知：放在最右（下载按钮右侧），未读时带数字红点
+            ShelfUpdateButton(
+                unreadCount = unreadUpdates,
+                contentDescription = stringResource(R.string.shelf_updates_open, unreadUpdates),
+                onClick = onOpenUpdates,
             )
         },
     ) { inner ->

@@ -37,6 +37,8 @@ internal fun BookcaseItem.toSiteEntry(
         status = info?.status.orEmpty(),
         lastUpdate = info?.lastUpdate.orEmpty(),
         wordCount = info?.wordCount?.let(::parseWordCount) ?: 0,
+        wordCountText = info?.wordCount.orEmpty(),
+        description = info?.description.orEmpty(),
         progressTotal = progress?.totalChapters ?: 0,
         readCount = progress?.finishedCids?.size ?: 0,
         // 归属标记为站方书架：长按卡片时据此走"移出网站书架"而不是本地归属多选。

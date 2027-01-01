@@ -411,4 +411,19 @@
     <string name="about_intro_title">關於本應用</string>
     <string name="about_intro_body">輕小說文庫（Wenku8Reader）—— 基於 wenku8.net 的 Android 輕小說閱讀客戶端。原生 Kotlin + Jetpack Compose + Material Design 3 建置，支援沉浸式閱讀、書架收藏、離線下載（TXT/EPUB）、簡繁轉換與個人化外觀自訂。</string>
     <string name="about_disclaimer">本應用僅供個人學習與交流，網站內容版權歸原作者及 wenku8.net 所有，請支持正版。</string>
+
+    <!-- 書架更新通知（探索頁右上角入口） -->
+    <string name="shelf_updates_title">書架更新</string>
+    <string name="shelf_updates_open">書架更新通知（%1$d 本有更新）</string>
+    <string name="shelf_updates_empty">暫無書架更新</string>
+    <string name="shelf_updates_empty_shelf">書架裡還沒有小說</string>
+    <string name="shelf_updates_checking">正在檢查更新（%1$d/%2$d）…</string>
+    <string name="shelf_updates_check_failed">部分書籍檢查失敗，可稍後重試</string>
+    <string name="shelf_updates_new_chapter">新章節：%1$s</string>
+
+    <!-- 書架備份（匯出/匯入合併入口） -->
+    <string name="bookcase_backup_shelves">書架備份（匯出/匯入）</string>
+    <string name="bookcase_backup_title">書架備份</string>
+    <string name="bookcase_backup_export">匯出到檔案</string>
+    <string name="bookcase_backup_import">從檔案匯入</string>
 </resources>

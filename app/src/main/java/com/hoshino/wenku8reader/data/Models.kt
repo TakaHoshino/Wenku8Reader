@@ -2,9 +2,26 @@ package com.hoshino.wenku8reader.data
 
 import androidx.compose.runtime.Immutable
 
-/** Search result from /modules/article/search.php */
+/**
+ * 书籍列表（首页、标签书单、搜索结果、作者作品）统一展示模型。
+ *
+ * 列表页能直接解析出的副信息都放在这里；解析不到时保持空字符串，
+ * 由卡片按字段省略对应行，绝不为补齐卡片而逐本请求详情页。
+ */
 @Immutable
-data class SearchResult(val id: Int, val name: String, val coverUrl: String? = null)
+data class BookListInfo(
+    val id: Int,
+    val name: String,
+    val coverUrl: String? = null,
+    val author: String = "",
+    val status: String = "",
+    val lastUpdate: String = "",
+    val wordCount: String = "",
+    val description: String = "",
+)
+
+/** 搜索结果沿用原名称；列表字段与 [BookListInfo] 完全一致。 */
+typealias SearchResult = BookListInfo
 
 /** Book detail parsed from /book/{id}.htm */
 @Immutable
@@ -58,9 +75,8 @@ data class BookcaseItem(
 @Immutable
 data class FlatChapter(val index: Int, val cid: String, val name: String)
 
-/** A book entry on the homepage (with optional cover) */
-@Immutable
-data class HomeBook(val id: Int, val name: String, val coverUrl: String? = null)
+/** 首页 / 标签书单沿用原名称；列表字段与 [BookListInfo] 完全一致。 */
+typealias HomeBook = BookListInfo
 
 /** A homepage section (block title + its books) */
 @Immutable

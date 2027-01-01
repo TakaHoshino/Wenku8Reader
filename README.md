@@ -59,7 +59,7 @@
 
 ## 下载与构建
 
-- **安装包**：GitHub Releases 发布。`Release` 与 `Dev Build` 工作流均为手动触发；正式发布根据 Conventional Commits 自动计算版本并产出 APK，Dev Build 产出测试版预发布包（见 [VERSIONING.md](VERSIONING.md)）
+- **安装包**：GitHub Releases 发布。`Release` 与 `Dev Build` 工作流均为手动触发，并可选择 `version_bump` 策略；默认 `auto` 下普通功能与修复只升修订号 `Z`，`minor`（`Y`）仅在明确选择时升级，破坏性变更自动升 `X`。Dev Build 产出测试版预发布包（见 [VERSIONING.md](VERSIONING.md)）
 - **本地构建**：`./gradlew :app:assembleDebug`（产物 `app/build/outputs/apk/debug/app-debug.apk`），或用 Android Studio 打开后 **Run ▶**
 - 需要 **JDK 21**（CI 用 21；工具链为 AGP 9.4.1 / Gradle 9.7.1 / Kotlin 2.3.21）与 **Android SDK 37**
   （`compileSdk = 37`：material3 1.5 要求 ≥35、miuix 0.9.x 的 AAR metadata 要求 37；`targetSdk` 仍为 34，
