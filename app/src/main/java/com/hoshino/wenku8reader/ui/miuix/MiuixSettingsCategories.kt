@@ -46,6 +46,7 @@ import com.hoshino.wenku8reader.data.local.accountSwitchAction
 import com.hoshino.wenku8reader.di.AppContainer
 import com.hoshino.wenku8reader.ui.AppViewModelProvider
 import com.hoshino.wenku8reader.ui.settings.SettingsViewModel
+import com.hoshino.wenku8reader.ui.navigation.PadListContentWidth
 import com.hoshino.wenku8reader.ui.theme.UiStyle
 import com.hoshino.wenku8reader.ui.account.MirrorChangeDialog
 import top.yukonga.miuix.kmp.window.WindowDialog
@@ -61,13 +62,14 @@ import kotlinx.coroutines.delay
 @Composable
 fun MiuixAppearancePage(
     onBack: () -> Unit,
+    embedded: Boolean = false,
     vm: SettingsViewModel = viewModel(factory = AppViewModelProvider.Factory),
 ) {
     val rs by vm.ui.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val styles = UiStyle.entries
     var pendingStyleIndex by remember { mutableStateOf<Int?>(null) }
-    MiuixCategoryPage(title = stringResource(R.string.settings_section_appearance), onBack = onBack) {
+    MiuixCategoryPage(title = stringResource(R.string.settings_section_appearance), onBack = onBack, embedded = embedded) {
         val languageOptions = listOf(
             "system" to R.string.settings_language_system,
             "zh-CN" to R.string.settings_language_simplified,
@@ -167,10 +169,11 @@ fun MiuixAppearancePage(
 @Composable
 fun MiuixNetworkPage(
     onBack: () -> Unit,
+    embedded: Boolean = false,
     vm: SettingsViewModel = viewModel(factory = AppViewModelProvider.Factory),
 ) {
     val rs by vm.ui.collectAsStateWithLifecycle()
-    MiuixCategoryPage(title = stringResource(R.string.settings_section_network), onBack = onBack) {
+    MiuixCategoryPage(title = stringResource(R.string.settings_section_network), onBack = onBack, embedded = embedded) {
         MiuixSection(title = stringResource(R.string.settings_section_network)) {
             MiuixDropdownRow(
                 title = stringResource(R.string.settings_primary_mirror),
@@ -189,6 +192,7 @@ fun MiuixNetworkPage(
 @Composable
 fun MiuixUpdatePage(
     onBack: () -> Unit,
+    embedded: Boolean = false,
     vm: SettingsViewModel = viewModel(factory = AppViewModelProvider.Factory),
 ) {
     val rs by vm.ui.collectAsStateWithLifecycle()
@@ -207,7 +211,7 @@ fun MiuixUpdatePage(
         "github" to R.string.settings_update_source_github,
         "gh_proxy" to R.string.settings_update_source_ghproxy,
     )
-    MiuixCategoryPage(title = stringResource(R.string.settings_section_update), onBack = onBack) {
+    MiuixCategoryPage(title = stringResource(R.string.settings_section_update), onBack = onBack, embedded = embedded) {
         MiuixSection(title = stringResource(R.string.settings_section_update)) {
             MiuixSwitchRow(
                 title = stringResource(R.string.settings_check_on_startup),
@@ -250,6 +254,7 @@ fun MiuixUpdatePage(
 @Composable
 fun MiuixExperimentalPage(
     onBack: () -> Unit,
+    embedded: Boolean = false,
     vm: SettingsViewModel = viewModel(factory = AppViewModelProvider.Factory),
 ) {
     val rs by vm.ui.collectAsStateWithLifecycle()
@@ -265,7 +270,7 @@ fun MiuixExperimentalPage(
             experimentalCountdown--
         }
     }
-    MiuixCategoryPage(title = stringResource(R.string.settings_section_experimental), onBack = onBack) {
+    MiuixCategoryPage(title = stringResource(R.string.settings_section_experimental), onBack = onBack, embedded = embedded) {
         MiuixSection(title = stringResource(R.string.settings_section_experimental)) {
             MiuixSwitchRow(
                 title = stringResource(R.string.settings_experimental_master),
@@ -360,14 +365,21 @@ fun MiuixExperimentalPage(
     }
 }
 
-/** 分类二级页的公共骨架：miuix 小标题顶栏 + 可滚动内容（含悬浮底栏余量）。 */
+/** 分类二级页的公共骨架：miuix 小标题顶栏 + 可滚动内容（含悬浮底栏余量）。
+ *  [embedded] = true 时作为 Pad 双栏设置的右栏嵌入：隐藏返回箭头、解除限宽。 */
 @Composable
 private fun MiuixCategoryPage(
     title: String,
     onBack: () -> Unit,
+    embedded: Boolean = false,
     content: @Composable () -> Unit,
 ) {
-    MiuixSubPage(title = title, onBack = onBack) { inner ->
+    MiuixSubPage(
+        title = title,
+        onBack = onBack,
+        showBack = !embedded,
+        contentMaxWidth = if (embedded) null else PadListContentWidth,
+    ) { inner ->
         Column(
             Modifier
                 .fillMaxSize()

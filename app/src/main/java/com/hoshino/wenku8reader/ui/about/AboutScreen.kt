@@ -63,6 +63,7 @@ import com.hoshino.wenku8reader.ui.settings.SettingsViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import com.hoshino.wenku8reader.ui.navigation.PadListContentWidth
 
 /**
  * 关于页（子页）。应用图标 + 版本号 + 仓库 / 爱发电链接 + 应用介绍。
@@ -71,6 +72,7 @@ import kotlinx.coroutines.withContext
 @Composable
 fun AboutScreen(
     onBack: () -> Unit,
+    embedded: Boolean = false,
     vm: SettingsViewModel = viewModel(factory = AppViewModelProvider.Factory),
 ) {
     val uriHandler = LocalUriHandler.current
@@ -130,15 +132,18 @@ fun AboutScreen(
                 title = stringResource(R.string.about_title),
                 subtitle = stringResource(R.string.app_name),
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(R.string.action_back))
+                    if (!embedded) {
+                        IconButton(onClick = onBack) {
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = stringResource(R.string.action_back))
+                        }
                     }
                 },
                 windowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
             )
         },
         contentWindowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
+        contentMaxWidth = if (embedded) null else PadListContentWidth,
     ) { inner ->
         Column(
             modifier = Modifier

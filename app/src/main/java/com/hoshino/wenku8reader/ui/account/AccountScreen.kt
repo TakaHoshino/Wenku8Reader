@@ -46,6 +46,7 @@ import com.hoshino.wenku8reader.ui.components.ExpressiveLargeTopAppBar
 import com.hoshino.wenku8reader.ui.components.ExpressiveScaffold
 import com.hoshino.wenku8reader.ui.components.TonalCard
 import com.hoshino.wenku8reader.ui.components.rememberExpressiveScrollBehavior
+import com.hoshino.wenku8reader.ui.navigation.PadListContentWidth
 
 /**
  * 账户二级页（Material 版）。
@@ -59,6 +60,7 @@ import com.hoshino.wenku8reader.ui.components.rememberExpressiveScrollBehavior
 @Composable
 fun AccountScreen(
     onBack: () -> Unit,
+    embedded: Boolean = false,
     vm: AccountViewModel = viewModel(factory = AppViewModelProvider.Factory),
 ) {
     val ui by vm.ui.collectAsStateWithLifecycle()
@@ -89,11 +91,13 @@ fun AccountScreen(
             ExpressiveLargeTopAppBar(
                 title = stringResource(R.string.settings_account_login),
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(
-                            Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(R.string.action_back),
-                        )
+                    if (!embedded) {
+                        IconButton(onClick = onBack) {
+                            Icon(
+                                Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = stringResource(R.string.action_back),
+                            )
+                        }
                     }
                 },
                 windowInsets = WindowInsets.safeDrawing.only(
@@ -105,6 +109,7 @@ fun AccountScreen(
         contentWindowInsets = WindowInsets.safeDrawing.only(
             WindowInsetsSides.Top + WindowInsetsSides.Horizontal,
         ),
+        contentMaxWidth = if (embedded) null else PadListContentWidth,
     ) { inner ->
         Column(
             Modifier

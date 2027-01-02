@@ -56,6 +56,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.activity.compose.BackHandler
@@ -277,25 +278,29 @@ fun ReaderScreen(
             // Pad 横屏使用双栏跨页：分页器按单栏宽度切页，Pager 每次展开两栏。
             // 手机或窄窗口继续使用单栏及居中的最大正文宽度。
             val columnCount = readerColumnCount(maxWidth)
-            val columnGap = if (columnCount > 1) 32.dp else 0.dp
-            val horizontalGutter = if (columnCount > 1) {
-                32.dp
-            } else {
-                readerHorizontalGutter(maxWidth)
-            }
+            // Pad 双栏时横向外边距与上下留白比手机更紧凑：双栏本身已经把文字分成两列，
+            // 再套手机式的 48dp 外边距与 64/80dp 上下留白会让一屏内容反而比手机更少。
+            val isSpread = columnCount > 1
+            val columnGap = if (isSpread) 36.dp else 0.dp
+            val horizontalGutter = if (isSpread) 24.dp else readerHorizontalGutter(maxWidth)
+            val sideExtra = if (isSpread) 0.dp else 16.dp
+            val topInset = if (isSpread) 40.dp else CONTENT_TOP_INSET
+            val bottomInset = if (isSpread) 56.dp else CONTENT_BOTTOM_INSET
+            // 平板双栏下行距系数略收紧 10%（默认 1.8 → 1.62），一屏多放两行；手机/滚动模式保持用户设置原值
+            val effectiveLineSpacing = if (isSpread) rs.lineSpacing * 0.9f else rs.lineSpacing
             val contentPadding = if (rs.autoPadding) {
                 // 固定边距，与是否沉浸无关，保证分页与阅读位置稳定。
                 PaddingValues(
-                    top = CONTENT_TOP_INSET,
-                    bottom = CONTENT_BOTTOM_INSET,
-                    start = horizontalGutter + 16.dp,
-                    end = horizontalGutter + 16.dp,
+                    top = topInset,
+                    bottom = bottomInset,
+                    start = horizontalGutter + sideExtra,
+                    end = horizontalGutter + sideExtra,
                 )
             } else {
                 // 手动边距也不得小于顶栏/底栏与状态指示器占位，避免遮住文字。
                 PaddingValues(
-                    top = maxOf(CONTENT_TOP_INSET, rs.topPadding.dp),
-                    bottom = maxOf(CONTENT_BOTTOM_INSET, rs.bottomPadding.dp),
+                    top = maxOf(topInset, rs.topPadding.dp),
+                    bottom = maxOf(bottomInset, rs.bottomPadding.dp),
                     start = horizontalGutter + rs.leftPadding.dp,
                     end = horizontalGutter + rs.rightPadding.dp,
                 )
@@ -330,7 +335,7 @@ fun ReaderScreen(
                             maxWidthPx = contentWidthPx,
                             maxHeightPx = contentHeightPx,
                             fontSizeSp = rs.fontSize,
-                            lineSpacing = rs.lineSpacing,
+                            lineSpacing = effectiveLineSpacing,
                         )
                     }
                 } else {
@@ -470,6 +475,8 @@ fun ReaderScreen(
                             .fillMaxSize()
                             .padding(contentPadding),
                         textColor = textColor,
+                        columnCount = columnCount,
+                        columnGap = columnGap,
                     )
 
                     loadError != null && chapter == null ->
@@ -525,7 +532,7 @@ fun ReaderScreen(
                                                             fontFamily = fontFamilyFor(rs.fontFamily),
                                                             fontSize = rs.fontSize.sp,
                                                             fontWeight = FontWeight(rs.fontWeight),
-                                                            lineHeight = (rs.fontSize * rs.lineSpacing).sp,
+                                                            lineHeight = (rs.fontSize * effectiveLineSpacing).sp,
                                                         )
                                                     }
                                                 }
@@ -565,6 +572,10 @@ fun ReaderScreen(
                                 listState = listState,
                                 paddingValues = contentPadding,
                                 positionText = positionText,
+                                prevEnabled = prev != null,
+                                nextEnabled = next != null,
+                                onPrev = { prev?.let { vm.loadChapter(it.cid) } },
+                                onNext = { next?.let { vm.loadChapter(it.cid) } },
                                 onImageClick = { immersive = !immersive },
                                 onImageLongPress = { imageIndex, url ->
                                     previewTarget = ReaderPreviewTarget(url, imageIndex)
@@ -578,6 +589,8 @@ fun ReaderScreen(
                             .fillMaxSize()
                             .padding(contentPadding),
                         textColor = textColor,
+                        columnCount = columnCount,
+                        columnGap = columnGap,
                     )
 
                     else -> Text(
@@ -741,40 +754,51 @@ fun ReaderScreen(
 /**
  * 正文加载占位：模拟「章节标题 + 多行正文」的骨架，按阅读器当前文字色（[textColor]）取低透明度，
  * 因此浅色纸、深色纸、自定义背景色下都不会突兀；占位块带骨架屏闪光动效。
+ * Pad 双栏模式（[columnCount] > 1）下按相同的栏间距排出两栏，与真实正文落位一致。
  */
 @Composable
 private fun ReaderTextSkeleton(
     textColor: Color,
     modifier: Modifier = Modifier,
+    columnCount: Int = 1,
+    columnGap: Dp = 0.dp,
 ) {
     val base = textColor.copy(alpha = 0.09f)
     val highlight = textColor.copy(alpha = 0.20f)
+    val lineCount = if (columnCount > 1) 17 else 14
     SkeletonHost {
-        Column(
+        Row(
             modifier = modifier.padding(top = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+            horizontalArrangement = Arrangement.spacedBy(columnGap),
         ) {
-            // 章节标题占位（稍高稍宽）
-            Box(
-                Modifier
-                    .fillMaxWidth(0.46f)
-                    .height(22.dp)
-                    .shimmer(RoundedCornerShape(6.dp), baseColor = base, highlightColor = highlight),
-            )
-            Spacer(Modifier.height(2.dp))
-            // 正文段落占位：行宽交替（满行 / 略短 / 句尾缩进），贴近真实排版节奏
-            repeat(14) { i ->
-                val fraction = when (i % 5) {
-                    4 -> 0.58f
-                    1 -> 0.93f
-                    else -> 1f
+            repeat(columnCount) {
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(14.dp),
+                ) {
+                    // 章节标题占位（稍高稍宽）
+                    Box(
+                        Modifier
+                            .fillMaxWidth(0.46f)
+                            .height(22.dp)
+                            .shimmer(RoundedCornerShape(6.dp), baseColor = base, highlightColor = highlight),
+                    )
+                    Spacer(Modifier.height(2.dp))
+                    // 正文段落占位：行宽交替（满行 / 略短 / 句尾缩进），贴近真实排版节奏
+                    repeat(lineCount) { i ->
+                        val fraction = when (i % 5) {
+                            4 -> 0.58f
+                            1 -> 0.93f
+                            else -> 1f
+                        }
+                        Box(
+                            Modifier
+                                .fillMaxWidth(fraction)
+                                .height(15.dp)
+                                .shimmer(RoundedCornerShape(5.dp), baseColor = base, highlightColor = highlight),
+                        )
+                    }
                 }
-                Box(
-                    Modifier
-                        .fillMaxWidth(fraction)
-                        .height(15.dp)
-                        .shimmer(RoundedCornerShape(5.dp), baseColor = base, highlightColor = highlight),
-                )
             }
         }
     }

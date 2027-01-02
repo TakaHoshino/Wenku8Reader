@@ -69,6 +69,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.hoshino.wenku8reader.ui.navigation.PadCenteredContent
 import androidx.graphics.shapes.RoundedPolygon
 import androidx.compose.material3.SegmentedListItem as M3SegmentedListItem
 
@@ -100,6 +101,8 @@ fun ExpressiveScaffold(
     containerColor: Color = MaterialTheme.colorScheme.surfaceContainer,
     contentColor: Color = contentColorFor(containerColor),
     contentWindowInsets: WindowInsets = ScaffoldDefaults.contentWindowInsets,
+    /** 非空时把页面内容限制在该宽度内并水平居中（Pad 宽屏下的列表/设置页用）；顶栏不受影响。 */
+    contentMaxWidth: Dp? = null,
     content: @Composable (PaddingValues) -> Unit,
 ) {
     Scaffold(
@@ -112,7 +115,13 @@ fun ExpressiveScaffold(
         containerColor = containerColor,
         contentColor = contentColor,
         contentWindowInsets = contentWindowInsets,
-        content = content,
+        content = { inner ->
+            if (contentMaxWidth != null) {
+                PadCenteredContent(maxWidth = contentMaxWidth) { content(inner) }
+            } else {
+                content(inner)
+            }
+        },
     )
 }
 

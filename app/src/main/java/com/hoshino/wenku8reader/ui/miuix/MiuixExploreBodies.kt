@@ -2,6 +2,7 @@ package com.hoshino.wenku8reader.ui.miuix
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -14,6 +15,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items as gridItems
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -46,6 +51,10 @@ import com.hoshino.wenku8reader.ui.common.coverImageRequest
 import com.hoshino.wenku8reader.ui.components.SkeletonBlock
 import com.hoshino.wenku8reader.ui.components.SkeletonHost
 import com.hoshino.wenku8reader.ui.explore.ExploreUiState
+import com.hoshino.wenku8reader.ui.navigation.PadCoverCardWidth
+import com.hoshino.wenku8reader.ui.navigation.PadCoverHeight
+import com.hoshino.wenku8reader.ui.navigation.PadCoverWidth
+import com.hoshino.wenku8reader.ui.navigation.isPadWidth
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Icon
@@ -70,6 +79,8 @@ internal fun MiuixHomeBody(
     val context = LocalContext.current
     val density = LocalDensity.current
     val imageLoader = remember { Coil.imageLoader(context) }
+    val prefetchWidth = if (isPadWidth()) PadCoverWidth else 104.dp
+    val prefetchHeight = if (isPadWidth()) PadCoverHeight else 146.dp
     LaunchedEffect(ui.sections) {
         snapshotFlow { listState.firstVisibleItemIndex }
             .collect { index ->
@@ -83,8 +94,8 @@ internal fun MiuixHomeBody(
                                         coverImageRequest(
                                             context = context,
                                             url = url,
-                                            widthPx = with(density) { 104.dp.roundToPx() },
-                                            heightPx = with(density) { 146.dp.roundToPx() },
+                                            widthPx = with(density) { prefetchWidth.roundToPx() },
+                                            heightPx = with(density) { prefetchHeight.roundToPx() },
                                         ),
                                     )
                                 }
@@ -362,23 +373,29 @@ internal fun MiuixTagRow(
 /** 预览加载中的占位：尺寸与 [MiuixCoverCard] 一致（封面 + 两行书名），占位块带闪光动效。 */
 @Composable
 internal fun MiuixCoverPlaceholderRow() {
+    val count = if (isPadWidth()) 8 else 6
     Row(
         Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp),
     ) {
-        repeat(6) { MiuixCoverPlaceholder() }
+        repeat(count) { MiuixCoverPlaceholder() }
     }
 }
 
 /** 单张封面卡片占位（封面 + 两行书名），[MiuixHomeSkeleton] 与标签预览行共用。 */
 @Composable
 private fun MiuixCoverPlaceholder() {
+    val pad = isPadWidth()
     Column(
-        Modifier.width(112.dp).padding(4.dp),
+        Modifier.width(if (pad) PadCoverCardWidth else 112.dp).padding(4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        SkeletonBlock(height = 146.dp, width = 104.dp, shape = RoundedCornerShape(12.dp))
+        SkeletonBlock(
+            height = if (pad) PadCoverHeight else 146.dp,
+            width = if (pad) PadCoverWidth else 104.dp,
+            shape = RoundedCornerShape(12.dp),
+        )
         Spacer(Modifier.height(8.dp))
         SkeletonBlock(height = 11.dp, width = 84.dp)
         Spacer(Modifier.height(5.dp))
@@ -389,6 +406,7 @@ private fun MiuixCoverPlaceholder() {
 /** 推荐页首屏骨架：与真实布局同构（「今日书库」标题 + 分类标题 + 横向封面行）。 */
 @Composable
 private fun MiuixHomeSkeleton() {
+    val count = if (isPadWidth()) 8 else 6
     SkeletonHost {
         Column(Modifier.fillMaxSize()) {
             SkeletonBlock(
@@ -404,8 +422,8 @@ private fun MiuixHomeSkeleton() {
                         modifier = Modifier.padding(start = 16.dp, top = 14.dp, bottom = 6.dp),
                     )
                     Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
-                        // Pad 宽屏可同时显示 6 张封面：骨架多铺几张，超出的在窄屏上被屏幕边界裁掉
-                        repeat(6) { MiuixCoverPlaceholder() }
+                        // Pad 宽屏封面更大、一行铺更多占位；超出的部分由屏幕边界裁掉
+                        repeat(count) { MiuixCoverPlaceholder() }
                     }
                 }
             }
@@ -437,9 +455,14 @@ private fun MiuixTagsSkeleton() {
 
 @Composable
 internal fun MiuixSearchBody(ui: ExploreUiState, onOpenBook: (Int) -> Unit) {
+    val pad = isPadWidth()
     when {
         // 搜索中：铺「书籍卡片」骨架，结果回来后逐张落位
-        ui.searching -> MiuixBookListSkeleton(Modifier.fillMaxSize(), count = 4)
+        ui.searching -> if (pad) {
+            MiuixBookListGridSkeleton(Modifier.fillMaxSize())
+        } else {
+            MiuixBookListSkeleton(Modifier.fillMaxSize(), count = 4)
+        }
 
         ui.searchError != null -> Text(
             text = ui.searchError.asString(LocalContext.current),
@@ -448,17 +471,37 @@ internal fun MiuixSearchBody(ui: ExploreUiState, onOpenBook: (Int) -> Unit) {
             modifier = Modifier.padding(16.dp),
         )
 
-        ui.results.isNotEmpty() -> LazyColumn(
-            Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(horizontal = 16.dp),
-        ) {
-            items(ui.results, key = { it.id }) { result ->
-                MiuixBookListCard(
-                    book = result,
-                    onClick = { onOpenBook(result.id) },
-                )
+        ui.results.isNotEmpty() -> if (pad) {
+            // Pad 宽屏：双列网格（与书架/标签书单一致）
+            LazyVerticalGrid(
+                columns = GridCells.Adaptive(minSize = 380.dp),
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                gridItems(ui.results, key = { it.id }) { result ->
+                    MiuixBookListCard(
+                        book = result,
+                        onClick = { onOpenBook(result.id) },
+                    )
+                }
+                item(key = "tail", span = { GridItemSpan(maxLineSpan) }) {
+                    Spacer(Modifier.height(24.dp + LocalFloatingBarInset.current))
+                }
             }
-            item(key = "tail") { Spacer(Modifier.height(24.dp + LocalFloatingBarInset.current)) }
+        } else {
+            LazyColumn(
+                Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(horizontal = 16.dp),
+            ) {
+                items(ui.results, key = { it.id }) { result ->
+                    MiuixBookListCard(
+                        book = result,
+                        onClick = { onOpenBook(result.id) },
+                    )
+                }
+                item(key = "tail") { Spacer(Modifier.height(24.dp + LocalFloatingBarInset.current)) }
+            }
         }
 
         else -> MiuixEmptyState(
@@ -473,23 +516,24 @@ internal fun MiuixSearchBody(ui: ExploreUiState, onOpenBook: (Int) -> Unit) {
 // 共用小件
 // ------------------------------------------------------------------ //
 
-/** 封面卡片：104×146 封面 + 两行书名（HyperOS 书城的卡片形态）。 */
+/** 封面卡片：104×146 封面 + 两行书名（HyperOS 书城的卡片形态）；Pad 宽屏放大到 132×184。 */
 @Composable
 internal fun MiuixCoverCard(
     book: com.hoshino.wenku8reader.data.HomeBook,
     onOpenBook: (Int) -> Unit,
 ) {
+    val pad = isPadWidth()
     Column(
         Modifier
-            .width(112.dp)
+            .width(if (pad) PadCoverCardWidth else 112.dp)
             .padding(4.dp)
             .clickable { onOpenBook(book.id) },
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         CoverImage(
             url = book.coverUrl,
-            width = 104.dp,
-            height = 146.dp,
+            width = if (pad) PadCoverWidth else 104.dp,
+            height = if (pad) PadCoverHeight else 146.dp,
             contentDescription = book.name,
             cornerRadius = 12.dp,
         )

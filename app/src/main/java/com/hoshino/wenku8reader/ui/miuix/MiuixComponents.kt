@@ -39,6 +39,8 @@ import androidx.compose.ui.res.stringResource
 import com.hoshino.wenku8reader.R
 import com.hoshino.wenku8reader.ui.common.CoverImage
 import com.hoshino.wenku8reader.ui.components.SkeletonHost
+import com.hoshino.wenku8reader.ui.navigation.PadCenteredContent
+import com.hoshino.wenku8reader.ui.navigation.PadListContentWidth
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
@@ -79,6 +81,8 @@ fun MiuixPage(
     subtitle: String? = null,
     actions: @Composable RowScope.() -> Unit = {},
     bottomBar: @Composable () -> Unit = {},
+    /** 非空时把页面内容限制在该宽度内并水平居中（Pad 宽屏下的设置页等）；顶栏不受影响。 */
+    contentMaxWidth: Dp? = null,
     content: @Composable (PaddingValues) -> Unit,
 ) {
     // HyperOS 原生行为（参照 SukiSU-Nova）：大标题随内容滚动收起，滚回顶部再展开
@@ -98,7 +102,11 @@ fun MiuixPage(
         containerColor = MiuixTheme.colorScheme.surface,
     ) { inner ->
         androidx.compose.runtime.CompositionLocalProvider(LocalMiuixPageTitle provides title) {
-            content(inner)
+            if (contentMaxWidth != null) {
+                PadCenteredContent(maxWidth = contentMaxWidth) { content(inner) }
+            } else {
+                content(inner)
+            }
         }
     }
 }
@@ -116,6 +124,10 @@ fun MiuixSubPage(
     title: String,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    /** 非空时把内容限制在该宽度内并水平居中；详情页等需要宽屏双栏的页面传 null。 */
+    contentMaxWidth: Dp? = PadListContentWidth,
+    /** false 时隐藏返回箭头（Pad 双栏设置里作为右栏嵌入使用）。 */
+    showBack: Boolean = true,
     actions: @Composable RowScope.() -> Unit = {},
     content: @Composable (PaddingValues) -> Unit,
 ) {
@@ -127,11 +139,13 @@ fun MiuixSubPage(
                 title = title,
                 largeTitle = title,
                 navigationIcon = {
-                    MiuixIconButton(
-                        icon = Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = stringResource(R.string.action_back),
-                        onClick = onBack,
-                    )
+                    if (showBack) {
+                        MiuixIconButton(
+                            icon = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = stringResource(R.string.action_back),
+                            onClick = onBack,
+                        )
+                    }
                 },
                 actions = actions,
                 scrollBehavior = scrollBehavior,
@@ -140,7 +154,11 @@ fun MiuixSubPage(
         containerColor = MiuixTheme.colorScheme.surface,
     ) { inner ->
         androidx.compose.runtime.CompositionLocalProvider(LocalMiuixPageTitle provides title) {
-            content(inner)
+            if (contentMaxWidth != null) {
+                PadCenteredContent(maxWidth = contentMaxWidth) { content(inner) }
+            } else {
+                content(inner)
+            }
         }
     }
 }
@@ -520,6 +538,29 @@ fun MiuixBookListSkeleton(modifier: Modifier = Modifier, count: Int = 5) {
     SkeletonHost {
         Column(modifier) {
             repeat(count) { MiuixBookListCardPlaceholder() }
+        }
+    }
+}
+
+/** Pad 宽屏书架的双列卡片骨架：与真实双列网格同构（外边距 16dp、列间距 12dp）。 */
+@Composable
+fun MiuixBookListGridSkeleton(
+    modifier: Modifier = Modifier,
+    columns: Int = 2,
+    rows: Int = 2,
+) {
+    SkeletonHost {
+        Column(modifier.padding(horizontal = 10.dp)) {
+            repeat(rows) {
+                Row(Modifier.fillMaxWidth()) {
+                    repeat(columns) {
+                        MiuixBookListCardPlaceholder(
+                            modifier = Modifier.weight(1f),
+                            horizontalPadding = 6.dp,
+                        )
+                    }
+                }
+            }
         }
     }
 }

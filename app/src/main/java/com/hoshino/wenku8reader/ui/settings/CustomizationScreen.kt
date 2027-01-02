@@ -69,6 +69,7 @@ import com.hoshino.wenku8reader.ui.theme.seedColorOptions
 import java.io.File
 import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
+import com.hoshino.wenku8reader.ui.navigation.PadListContentWidth
 
 /** 浅色模式阅读器背景色（首项为默认纯白）。 */
 private val LIGHT_PAPER_COLORS = listOf(
@@ -101,6 +102,7 @@ private val FONT_OPTIONS = listOf(
 @Composable
 fun CustomizationScreen(
     onBack: () -> Unit,
+    embedded: Boolean = false,
     vm: SettingsViewModel = viewModel(factory = AppViewModelProvider.Factory),
 ) {
     val rs by vm.ui.collectAsStateWithLifecycle()
@@ -127,14 +129,17 @@ fun CustomizationScreen(
             ExpressiveLargeTopAppBar(
                 title = stringResource(R.string.settings_custom),
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(R.string.action_back))
+                    if (!embedded) {
+                        IconButton(onClick = onBack) {
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = stringResource(R.string.action_back))
+                        }
                     }
                 },
                 scrollBehavior = scrollBehavior,
             )
         },
+        contentMaxWidth = if (embedded) null else PadListContentWidth,
     ) { inner ->
         Column(
             Modifier

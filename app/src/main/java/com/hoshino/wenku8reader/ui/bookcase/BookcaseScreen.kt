@@ -20,7 +20,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items as gridItems
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
@@ -66,6 +71,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -76,8 +82,10 @@ import com.hoshino.wenku8reader.ui.AppViewModelProvider
 import com.hoshino.wenku8reader.ui.common.readTextFromUri
 import com.hoshino.wenku8reader.ui.common.saveTextToUri
 import com.hoshino.wenku8reader.ui.components.BookListCard
+import com.hoshino.wenku8reader.ui.components.BookListGridSkeleton
 import com.hoshino.wenku8reader.ui.components.ExpressiveEmptyState
 import com.hoshino.wenku8reader.ui.components.BookListSkeleton
+import com.hoshino.wenku8reader.ui.navigation.isPadWidth
 import com.hoshino.wenku8reader.ui.components.ExpressiveScaffold
 import com.hoshino.wenku8reader.ui.components.ExpressiveTopAppBar
 import com.hoshino.wenku8reader.ui.shelf.ShelfPickerDialog
@@ -196,11 +204,19 @@ fun BookcasePage(
         contentWindowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
     ) { inner ->
         when {
-            ui.isLoading && ui.entries.isEmpty() -> BookListSkeleton(
-                Modifier
-                    .fillMaxSize()
-                    .padding(inner),
-            )
+            ui.isLoading && ui.entries.isEmpty() -> if (isPadWidth()) {
+                BookListGridSkeleton(
+                    Modifier
+                        .fillMaxSize()
+                        .padding(inner),
+                )
+            } else {
+                BookListSkeleton(
+                    Modifier
+                        .fillMaxSize()
+                        .padding(inner),
+                )
+            }
 
             ui.error != null && ui.entries.isEmpty() -> ExpressiveEmptyState(
                 title = ui.error?.asString(LocalContext.current) ?: "",
@@ -226,70 +242,140 @@ fun BookcasePage(
                     .padding(inner),
             )
 
-            else -> LazyColumn(
-                Modifier.nestedScroll(bookcaseScrollBehavior.nestedScrollConnection)
-                    .fillMaxSize()
-                    .padding(inner),
-            ) {
-                if (ui.multiShelfEnabled) {
-                    item(key = "shelf_switch") {
-                        ShelfSwitcherRow(
-                            shelves = ui.shelves,
-                            selected = ui.selectedShelf,
-                            onSelect = { vm.selectShelf(it) },
+            // Pad 宽屏：双列卡片网格（列宽自适应，≥3 列时自动增多），避免单行卡片被拉成通栏长条
+            else -> if (isPadWidth()) {
+                LazyVerticalGrid(
+                    columns = GridCells.Adaptive(minSize = 380.dp),
+                    modifier = Modifier.nestedScroll(bookcaseScrollBehavior.nestedScrollConnection)
+                        .fillMaxSize()
+                        .padding(inner),
+                    contentPadding = PaddingValues(horizontal = 8.dp),
+                ) {
+                    if (ui.multiShelfEnabled) {
+                        item(key = "shelf_switch", span = { GridItemSpan(maxLineSpan) }) {
+                            ShelfSwitcherRow(
+                                shelves = ui.shelves,
+                                selected = ui.selectedShelf,
+                                onSelect = { vm.selectShelf(it) },
+                                modifier = Modifier.padding(
+                                    start = 8.dp,
+                                    end = 8.dp,
+                                    top = 4.dp,
+                                ),
+                            )
+                        }
+                    }
+                    item(key = "sort_bar", span = { GridItemSpan(maxLineSpan) }) {
+                        BookcaseSortBar(
+                            ui = ui,
+                            onSelect = { vm.setSortType(it) },
+                            onToggleReverse = { vm.setSortReversed(!ui.sortReversed) },
+                            modifier = Modifier.padding(
+                                start = 8.dp,
+                                end = 8.dp,
+                                top = 4.dp,
+                                bottom = 8.dp,
+                            ),
+                        )
+                    }
+                    if (ui.entries.isEmpty()) {
+                        item(key = "shelf_empty", span = { GridItemSpan(maxLineSpan) }) {
+                            ExpressiveEmptyState(
+                                title = stringResource(
+                                    if (ui.siteShelf) R.string.wenku8_shelf_empty
+                                    else R.string.bookcase_shelf_empty,
+                                ),
+                                icon = Icons.AutoMirrored.Filled.MenuBook,
+                                shape = MaterialShapes.Cookie9Sided,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(320.dp),
+                            )
+                        }
+                    } else {
+                        gridItems(ui.entries, key = { it.bookId }) { entry ->
+                            BookcaseCard(
+                                entry = entry,
+                                onOpenBook = onOpenBook,
+                                onLongPress = {
+                                    if (ui.siteShelf) removingSiteEntry = entry
+                                    else if (ui.multiShelfEnabled) movingEntry = entry
+                                },
+                                modifier = Modifier.animateItem(),
+                                outerHorizontalPadding = 8.dp,
+                            )
+                        }
+                    }
+                    item(key = "tail", span = { GridItemSpan(maxLineSpan) }) {
+                        Spacer(Modifier.height(24.dp))
+                    }
+                }
+            } else {
+                LazyColumn(
+                    Modifier.nestedScroll(bookcaseScrollBehavior.nestedScrollConnection)
+                        .fillMaxSize()
+                        .padding(inner),
+                ) {
+                    if (ui.multiShelfEnabled) {
+                        item(key = "shelf_switch") {
+                            ShelfSwitcherRow(
+                                shelves = ui.shelves,
+                                selected = ui.selectedShelf,
+                                onSelect = { vm.selectShelf(it) },
+                                modifier = Modifier.padding(
+                                    start = 16.dp,
+                                    end = 16.dp,
+                                    top = 4.dp,
+                                ),
+                            )
+                        }
+                    }
+                    item(key = "sort_bar") {
+                        // 排序：M3 Expressive SplitButton —— 主按钮选排序方式，尾随按钮切换正/倒序
+                        BookcaseSortBar(
+                            ui = ui,
+                            onSelect = { vm.setSortType(it) },
+                            onToggleReverse = { vm.setSortReversed(!ui.sortReversed) },
                             modifier = Modifier.padding(
                                 start = 16.dp,
                                 end = 16.dp,
                                 top = 4.dp,
+                                bottom = 8.dp,
                             ),
                         )
                     }
-                }
-                item(key = "sort_bar") {
-                    // 排序：M3 Expressive SplitButton —— 主按钮选排序方式，尾随按钮切换正/倒序
-                    BookcaseSortBar(
-                        ui = ui,
-                        onSelect = { vm.setSortType(it) },
-                        onToggleReverse = { vm.setSortReversed(!ui.sortReversed) },
-                        modifier = Modifier.padding(
-                            start = 16.dp,
-                            end = 16.dp,
-                            top = 4.dp,
-                            bottom = 8.dp,
-                        ),
-                    )
-                }
-                if (ui.entries.isEmpty()) {
-                    // 当前书架为空：空态作为**列表的一项**，切换条与排序条仍然可见可用。
-                    // 固定高度是必要的——LazyColumn 的项在主轴上没有上界，fillMaxSize 无从生效。
-                    item(key = "shelf_empty") {
-                        ExpressiveEmptyState(
-                            title = stringResource(
-                                if (ui.siteShelf) R.string.wenku8_shelf_empty
-                                else R.string.bookcase_shelf_empty,
-                            ),
-                            icon = Icons.AutoMirrored.Filled.MenuBook,
-                            shape = MaterialShapes.Cookie9Sided,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(320.dp),
-                        )
+                    if (ui.entries.isEmpty()) {
+                        // 当前书架为空：空态作为**列表的一项**，切换条与排序条仍然可见可用。
+                        // 固定高度是必要的——LazyColumn 的项在主轴上没有上界，fillMaxSize 无从生效。
+                        item(key = "shelf_empty") {
+                            ExpressiveEmptyState(
+                                title = stringResource(
+                                    if (ui.siteShelf) R.string.wenku8_shelf_empty
+                                    else R.string.bookcase_shelf_empty,
+                                ),
+                                icon = Icons.AutoMirrored.Filled.MenuBook,
+                                shape = MaterialShapes.Cookie9Sided,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(320.dp),
+                            )
+                        }
+                    } else {
+                        items(ui.entries, key = { it.bookId }) { entry ->
+                            BookcaseCard(
+                                entry = entry,
+                                onOpenBook = onOpenBook,
+                                onLongPress = {
+                                    // 站方书架：移出网站书架；本地书架：编辑所属书架
+                                    if (ui.siteShelf) removingSiteEntry = entry
+                                    else if (ui.multiShelfEnabled) movingEntry = entry
+                                },
+                                modifier = Modifier.animateItem(),
+                            )
+                        }
                     }
-                } else {
-                    items(ui.entries, key = { it.bookId }) { entry ->
-                        BookcaseCard(
-                            entry = entry,
-                            onOpenBook = onOpenBook,
-                            onLongPress = {
-                                // 站方书架：移出网站书架；本地书架：编辑所属书架
-                                if (ui.siteShelf) removingSiteEntry = entry
-                                else if (ui.multiShelfEnabled) movingEntry = entry
-                            },
-                            modifier = Modifier.animateItem(),
-                        )
-                    }
+                    item { Spacer(Modifier.height(24.dp)) }
                 }
-                item { Spacer(Modifier.height(24.dp)) }
             }
         }
     }
@@ -529,6 +615,7 @@ private fun BookcaseCard(
     onOpenBook: (Int) -> Unit,
     onLongPress: () -> Unit,
     modifier: Modifier = Modifier,
+    outerHorizontalPadding: Dp = 16.dp,
 ) {
     val book = BookListInfo(
         id = entry.bookId,
@@ -547,6 +634,7 @@ private fun BookcaseCard(
         onClick = { onOpenBook(entry.bookId) },
         onLongClick = onLongPress,
         modifier = modifier,
+        outerHorizontalPadding = outerHorizontalPadding,
         footer = if (entry.progressTotal > 0) {
             {
                 LinearProgressIndicator(

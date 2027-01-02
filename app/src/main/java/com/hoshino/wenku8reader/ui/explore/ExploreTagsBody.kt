@@ -32,6 +32,10 @@ import com.hoshino.wenku8reader.data.HomeBook
 import com.hoshino.wenku8reader.ui.components.ExpressiveEmptyState
 import com.hoshino.wenku8reader.ui.components.SkeletonBlock
 import com.hoshino.wenku8reader.ui.components.SkeletonHost
+import com.hoshino.wenku8reader.ui.navigation.PadCoverCardWidth
+import com.hoshino.wenku8reader.ui.navigation.PadCoverHeight
+import com.hoshino.wenku8reader.ui.navigation.PadCoverWidth
+import com.hoshino.wenku8reader.ui.navigation.isPadWidth
 
 /**
  * 探索页「标签」页签正文。
@@ -161,17 +165,22 @@ private fun TagRow(
 /** 预览加载中的占位：尺寸与 [HomeCoverCard] 一致（封面 + 两行书名），闪光扫过、加载完成后布局不跳动。 */
 @Composable
 private fun CoverPlaceholderRow() {
+    val pad = isPadWidth()
+    val cardWidth = if (pad) PadCoverCardWidth else 112.dp
+    val coverWidth = if (pad) PadCoverWidth else 104.dp
+    val coverHeight = if (pad) PadCoverHeight else 146.dp
+    val count = if (pad) 8 else 6
     Row(
         Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp),
     ) {
-        repeat(6) {
+        repeat(count) {
             Column(
-                Modifier.width(112.dp).padding(4.dp),
+                Modifier.width(cardWidth).padding(4.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                SkeletonBlock(height = 146.dp, width = 104.dp, shape = RoundedCornerShape(12.dp))
+                SkeletonBlock(height = coverHeight, width = coverWidth, shape = RoundedCornerShape(12.dp))
                 Spacer(Modifier.height(8.dp))
                 SkeletonBlock(height = 11.dp, width = 84.dp)
                 Spacer(Modifier.height(5.dp))

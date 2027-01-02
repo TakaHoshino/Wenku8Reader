@@ -57,6 +57,7 @@ import com.hoshino.wenku8reader.ui.components.ExpressiveScaffold
 import com.hoshino.wenku8reader.ui.components.SkeletonBlock
 import com.hoshino.wenku8reader.ui.components.SkeletonHost
 import com.hoshino.wenku8reader.ui.components.rememberExpressiveScrollBehavior
+import com.hoshino.wenku8reader.ui.navigation.PadListContentWidth
 
 /**
  * 目录页（独立二级页面）：分卷可折叠列表。
@@ -99,6 +100,7 @@ fun TocScreen(
             )
         },
         contentWindowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
+        contentMaxWidth = PadListContentWidth,
     ) { inner ->
         when {
             ui.loading -> TocSkeleton(

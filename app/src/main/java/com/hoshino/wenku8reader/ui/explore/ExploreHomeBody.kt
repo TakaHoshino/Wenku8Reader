@@ -42,6 +42,10 @@ import com.hoshino.wenku8reader.ui.components.ExpressiveEmptyState
 import com.hoshino.wenku8reader.ui.components.SkeletonBlock
 import com.hoshino.wenku8reader.ui.components.SkeletonHost
 import com.hoshino.wenku8reader.ui.components.TonalCard
+import com.hoshino.wenku8reader.ui.navigation.PadCoverCardWidth
+import com.hoshino.wenku8reader.ui.navigation.PadCoverHeight
+import com.hoshino.wenku8reader.ui.navigation.PadCoverWidth
+import com.hoshino.wenku8reader.ui.navigation.isPadWidth
 
 /**
  * 探索页「推荐」页签正文（从 `ExploreScreen.kt` 拆出，见评估报告 2.5-3）。
@@ -59,6 +63,8 @@ internal fun HomeBody(
     val context = LocalContext.current
     val density = LocalDensity.current
     val imageLoader = remember { Coil.imageLoader(context) }
+    val prefetchWidth = if (isPadWidth()) PadCoverWidth else 104.dp
+    val prefetchHeight = if (isPadWidth()) PadCoverHeight else 146.dp
     LaunchedEffect(ui.sections) {
         snapshotFlow { listState.firstVisibleItemIndex }
             .collect { idx ->
@@ -75,8 +81,8 @@ internal fun HomeBody(
                                         coverImageRequest(
                                             context = context,
                                             url = url,
-                                            widthPx = with(density) { 104.dp.roundToPx() },
-                                            heightPx = with(density) { 146.dp.roundToPx() },
+                                            widthPx = with(density) { prefetchWidth.roundToPx() },
+                                            heightPx = with(density) { prefetchHeight.roundToPx() },
                                         )
                                     )
                                 }
@@ -144,6 +150,12 @@ internal fun HomeBody(
  */
 @Composable
 private fun HomeSkeleton() {
+    // 与真实卡片同构：Pad 宽屏卡片更大、一行铺更多占位（超出屏幕的部分由屏幕边界裁掉）
+    val pad = isPadWidth()
+    val cardWidth = if (pad) PadCoverCardWidth else 112.dp
+    val coverWidth = if (pad) PadCoverWidth else 104.dp
+    val coverHeight = if (pad) PadCoverHeight else 146.dp
+    val count = if (pad) 8 else 6
     SkeletonHost {
         Column(Modifier.fillMaxSize()) {
             SkeletonBlock(
@@ -159,15 +171,14 @@ private fun HomeSkeleton() {
                         modifier = Modifier.padding(start = 20.dp, top = 14.dp, bottom = 6.dp),
                     )
                     Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
-                        // Pad 宽屏可同时显示 6 张封面：骨架多铺几张，超出的在窄屏上被屏幕边界裁掉
-                        repeat(6) {
+                        repeat(count) {
                             Column(
-                                Modifier.width(112.dp).padding(4.dp),
+                                Modifier.width(cardWidth).padding(4.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally,
                             ) {
                                 SkeletonBlock(
-                                    height = 146.dp,
-                                    width = 104.dp,
+                                    height = coverHeight,
+                                    width = coverWidth,
                                     shape = RoundedCornerShape(12.dp),
                                 )
                                 Spacer(Modifier.height(8.dp))

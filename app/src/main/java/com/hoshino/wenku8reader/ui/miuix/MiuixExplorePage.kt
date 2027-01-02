@@ -32,6 +32,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -40,6 +41,7 @@ import com.hoshino.wenku8reader.ui.AppViewModelProvider
 import com.hoshino.wenku8reader.ui.common.CoverImage
 import com.hoshino.wenku8reader.ui.explore.ExploreMode
 import com.hoshino.wenku8reader.ui.explore.ExploreViewModel
+import com.hoshino.wenku8reader.ui.navigation.isPadWidth
 import com.hoshino.wenku8reader.ui.shelf.ShelfUpdateButton
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Icon
@@ -71,6 +73,7 @@ fun MiuixExplorePage(
     var keyword by rememberSaveable { mutableStateOf("") }
     var byAuthor by rememberSaveable { mutableStateOf(false) }
     var mode by rememberSaveable { mutableStateOf(ExploreMode.RECOMMEND) }
+    val isPad = isPadWidth()
 
     LaunchedEffect(Unit) { vm.loadHomeOnce() }
     LaunchedEffect(mode) { if (mode == ExploreMode.TAGS) vm.loadTags() }
@@ -96,24 +99,59 @@ fun MiuixExplorePage(
                 .fillMaxSize()
                 .padding(inner),
         ) {
-            MiuixSearchRow(
-                keyword = keyword,
-                byAuthor = byAuthor,
-                onKeywordChange = { keyword = it },
-                onByAuthorChange = { byAuthor = it },
-                onSearch = { if (keyword.isNotBlank()) onSearch(keyword, byAuthor) },
-            )
-            TabRow(
-                tabs = listOf(
-                    stringResource(R.string.explore_tab_recommend),
-                    stringResource(R.string.explore_tab_tags),
-                ),
-                selectedTabIndex = if (mode == ExploreMode.RECOMMEND) 0 else 1,
-                onTabSelected = { index ->
-                    mode = if (index == 0) ExploreMode.RECOMMEND else ExploreMode.TAGS
-                },
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
-            )
+            if (isPad) {
+                // Pad 宽屏：搜索框与分段控件并排成一条工具栏，不再各自拉满整行
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 2.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    MiuixSearchRow(
+                        keyword = keyword,
+                        byAuthor = byAuthor,
+                        onKeywordChange = { keyword = it },
+                        onByAuthorChange = { byAuthor = it },
+                        onSearch = { if (keyword.isNotBlank()) onSearch(keyword, byAuthor) },
+                        modifier = Modifier.width(520.dp),
+                        horizontalPadding = 0.dp,
+                        verticalPadding = 0.dp,
+                    )
+                    Spacer(Modifier.weight(1f))
+                    TabRow(
+                        tabs = listOf(
+                            stringResource(R.string.explore_tab_recommend),
+                            stringResource(R.string.explore_tab_tags),
+                        ),
+                        selectedTabIndex = if (mode == ExploreMode.RECOMMEND) 0 else 1,
+                        onTabSelected = { index ->
+                            mode = if (index == 0) ExploreMode.RECOMMEND else ExploreMode.TAGS
+                        },
+                        modifier = Modifier
+                            .width(320.dp)
+                            .padding(vertical = 4.dp),
+                    )
+                }
+            } else {
+                MiuixSearchRow(
+                    keyword = keyword,
+                    byAuthor = byAuthor,
+                    onKeywordChange = { keyword = it },
+                    onByAuthorChange = { byAuthor = it },
+                    onSearch = { if (keyword.isNotBlank()) onSearch(keyword, byAuthor) },
+                )
+                TabRow(
+                    tabs = listOf(
+                        stringResource(R.string.explore_tab_recommend),
+                        stringResource(R.string.explore_tab_tags),
+                    ),
+                    selectedTabIndex = if (mode == ExploreMode.RECOMMEND) 0 else 1,
+                    onTabSelected = { index ->
+                        mode = if (index == 0) ExploreMode.RECOMMEND else ExploreMode.TAGS
+                    },
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+                )
+            }
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 when (mode) {
                     ExploreMode.RECOMMEND -> MiuixHomeBody(
@@ -184,11 +222,14 @@ private fun MiuixSearchRow(
     onKeywordChange: (String) -> Unit,
     onByAuthorChange: (Boolean) -> Unit,
     onSearch: () -> Unit,
+    modifier: Modifier = Modifier,
+    horizontalPadding: Dp = 16.dp,
+    verticalPadding: Dp = 6.dp,
 ) {
     Row(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 6.dp),
+            .padding(horizontal = horizontalPadding, vertical = verticalPadding),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Row(

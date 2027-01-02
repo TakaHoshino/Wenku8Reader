@@ -39,6 +39,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -49,7 +50,9 @@ import com.hoshino.wenku8reader.ui.components.ExpressiveLargeTopAppBar
 import com.hoshino.wenku8reader.ui.components.ExpressiveTopAppBar
 import com.hoshino.wenku8reader.ui.components.rememberExpressiveScrollBehavior
 import com.hoshino.wenku8reader.ui.components.ExpressiveScaffold
+import com.hoshino.wenku8reader.ui.navigation.isPadWidth
 import com.hoshino.wenku8reader.ui.shelf.ShelfUpdateButton
+import com.hoshino.wenku8reader.ui.navigation.PadListContentWidth
 
 /*
  * 探索模块页面入口与组合层。
@@ -82,6 +85,7 @@ fun ExplorePage(
     var keyword by rememberSaveable { mutableStateOf("") }
     var byAuthor by rememberSaveable { mutableStateOf(false) }
     var mode by rememberSaveable { mutableStateOf(ExploreMode.RECOMMEND) }
+    val isPad = isPadWidth()
 
     LaunchedEffect(Unit) { vm.loadHomeOnce() }
     LaunchedEffect(mode) { if (mode == ExploreMode.TAGS) vm.loadTags() }
@@ -118,19 +122,48 @@ fun ExplorePage(
                 .padding(inner)
                 .nestedScroll(topBarScrollBehavior.nestedScrollConnection),
         ) {
-            SearchRow(
-                keyword = keyword,
-                byAuthor = byAuthor,
-                onKeywordChange = { keyword = it },
-                onByAuthorChange = { byAuthor = it },
-                onSearch = {
-                    if (keyword.isNotBlank()) onSearch(keyword, byAuthor)
-                },
-            )
-            ExploreTabRow(
-                mode = mode,
-                onModeChange = { mode = it },
-            )
+            if (isPad) {
+                // Pad 宽屏：搜索条与分段选择器并排成一条工具栏，不再各自拉满整行
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(start = 20.dp, end = 20.dp, top = 6.dp, bottom = 2.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    SearchRow(
+                        keyword = keyword,
+                        byAuthor = byAuthor,
+                        onKeywordChange = { keyword = it },
+                        onByAuthorChange = { byAuthor = it },
+                        onSearch = {
+                            if (keyword.isNotBlank()) onSearch(keyword, byAuthor)
+                        },
+                        modifier = Modifier.width(520.dp),
+                        horizontalPadding = 0.dp,
+                        verticalPadding = 0.dp,
+                    )
+                    Spacer(Modifier.weight(1f))
+                    ExploreTabRow(
+                        mode = mode,
+                        onModeChange = { mode = it },
+                        modifier = Modifier.width(340.dp),
+                    )
+                }
+            } else {
+                SearchRow(
+                    keyword = keyword,
+                    byAuthor = byAuthor,
+                    onKeywordChange = { keyword = it },
+                    onByAuthorChange = { byAuthor = it },
+                    onSearch = {
+                        if (keyword.isNotBlank()) onSearch(keyword, byAuthor)
+                    },
+                )
+                ExploreTabRow(
+                    mode = mode,
+                    onModeChange = { mode = it },
+                )
+            }
             Box(
                 Modifier
                     .weight(1f)
@@ -164,11 +197,14 @@ private fun SearchRow(
     onKeywordChange: (String) -> Unit,
     onByAuthorChange: (Boolean) -> Unit,
     onSearch: () -> Unit,
+    modifier: Modifier = Modifier,
+    horizontalPadding: Dp = 16.dp,
+    verticalPadding: Dp = 8.dp,
 ) {
     Row(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 8.dp),
+            .padding(horizontal = horizontalPadding, vertical = verticalPadding),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Surface(
@@ -228,6 +264,7 @@ private fun SearchRow(
 private fun ExploreTabRow(
     mode: ExploreMode,
     onModeChange: (ExploreMode) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     // M3 Expressive 按钮组：按下时被按项变宽、相邻项压缩
     ExpressiveToggleGroup(
@@ -239,7 +276,7 @@ private fun ExploreTabRow(
         onSelect = { index ->
             onModeChange(if (index == 0) ExploreMode.RECOMMEND else ExploreMode.TAGS)
         },
-        Modifier
+        modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 4.dp),
     )
@@ -282,6 +319,7 @@ fun SearchScreen(
         contentWindowInsets = WindowInsets.safeDrawing.only(
             WindowInsetsSides.Top + WindowInsetsSides.Horizontal,
         ),
+        contentMaxWidth = PadListContentWidth,
     ) { inner ->
         Column(
             Modifier

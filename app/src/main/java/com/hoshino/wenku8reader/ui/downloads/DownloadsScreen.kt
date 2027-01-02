@@ -46,6 +46,7 @@ import com.hoshino.wenku8reader.ui.components.ExpressiveLargeTopAppBar
 import com.hoshino.wenku8reader.ui.components.ExpressiveScaffold
 import com.hoshino.wenku8reader.ui.components.TonalCard
 import com.hoshino.wenku8reader.ui.components.rememberExpressiveScrollBehavior
+import com.hoshino.wenku8reader.ui.navigation.PadListContentWidth
 
 /**
  * 下载管理页（子页）：Expressive Flexible 大顶栏（返回）+ 卡片化任务列表。
@@ -83,6 +84,7 @@ fun DownloadsScreen(
         contentWindowInsets = WindowInsets.safeDrawing.only(
             WindowInsetsSides.Top + WindowInsetsSides.Horizontal,
         ),
+        contentMaxWidth = PadListContentWidth,
     ) { inner ->
         if (jobs.isEmpty()) {
             ExpressiveEmptyState(

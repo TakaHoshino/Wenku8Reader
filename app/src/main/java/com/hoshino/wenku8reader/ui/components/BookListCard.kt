@@ -26,6 +26,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.hoshino.wenku8reader.data.BookListInfo
 import com.hoshino.wenku8reader.data.formatBookDate
@@ -46,11 +47,12 @@ fun BookListCard(
     modifier: Modifier = Modifier,
     onLongClick: (() -> Unit)? = null,
     footer: (@Composable ColumnScope.() -> Unit)? = null,
+    outerHorizontalPadding: Dp = 16.dp,
 ) {
     TonalCard(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 6.dp),
+            .padding(horizontal = outerHorizontalPadding, vertical = 6.dp),
         shape = RoundedCornerShape(16.dp),
         onClick = onClick,
         onLongClick = onLongClick,
@@ -153,11 +155,14 @@ fun BookListCard(
 
 /** 标签预览加载中的卡片占位，尺寸与 [BookListCard] 对齐，加载完成后不跳动；占位块带闪光动效。 */
 @Composable
-fun BookListCardPlaceholder(modifier: Modifier = Modifier) {
+fun BookListCardPlaceholder(
+    modifier: Modifier = Modifier,
+    outerHorizontalPadding: Dp = 16.dp,
+) {
     TonalCard(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 6.dp),
+            .padding(horizontal = outerHorizontalPadding, vertical = 6.dp),
         shape = RoundedCornerShape(16.dp),
     ) {
         Row(

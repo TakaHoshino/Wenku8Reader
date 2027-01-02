@@ -33,6 +33,7 @@ import com.hoshino.wenku8reader.R
 import com.hoshino.wenku8reader.data.local.ReadingProgressStore
 import com.hoshino.wenku8reader.ui.AppViewModelProvider
 import com.hoshino.wenku8reader.ui.common.formatByteSize
+import com.hoshino.wenku8reader.ui.navigation.PadListContentWidth
 import com.hoshino.wenku8reader.ui.settings.CacheActionResult
 import com.hoshino.wenku8reader.ui.settings.SettingsViewModel
 import top.yukonga.miuix.kmp.basic.Button
@@ -48,6 +49,7 @@ import top.yukonga.miuix.kmp.window.WindowDialog
 @Composable
 fun MiuixStoragePage(
     onBack: () -> Unit,
+    embedded: Boolean = false,
     vm: SettingsViewModel = viewModel(factory = AppViewModelProvider.Factory),
 ) {
     val rs by vm.ui.collectAsStateWithLifecycle()
@@ -86,7 +88,12 @@ fun MiuixStoragePage(
     }
     LaunchedEffect(Unit) { vm.refreshStorageStats() }
 
-    MiuixSubPage(title = stringResource(R.string.settings_storage), onBack = onBack) { inner ->
+    MiuixSubPage(
+        title = stringResource(R.string.settings_storage),
+        onBack = onBack,
+        showBack = !embedded,
+        contentMaxWidth = if (embedded) null else PadListContentWidth,
+    ) { inner ->
         Column(
             Modifier
                 .fillMaxSize()

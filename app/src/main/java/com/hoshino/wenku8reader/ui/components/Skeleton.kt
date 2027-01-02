@@ -8,7 +8,10 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -170,6 +173,29 @@ fun BookListSkeleton(
     SkeletonHost {
         Column(modifier) {
             repeat(count) { BookListCardPlaceholder() }
+        }
+    }
+}
+
+/** Pad 宽屏书架的双列卡片骨架：与真实双列网格同构，加载完成后不跳动。 */
+@Composable
+fun BookListGridSkeleton(
+    modifier: Modifier = Modifier,
+    columns: Int = 2,
+    rows: Int = 2,
+) {
+    SkeletonHost {
+        Column(modifier.padding(horizontal = 8.dp)) {
+            repeat(rows) {
+                Row(Modifier.fillMaxWidth()) {
+                    repeat(columns) {
+                        BookListCardPlaceholder(
+                            modifier = Modifier.weight(1f),
+                            outerHorizontalPadding = 8.dp,
+                        )
+                    }
+                }
+            }
         }
     }
 }

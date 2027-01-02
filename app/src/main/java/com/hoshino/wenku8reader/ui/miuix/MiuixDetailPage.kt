@@ -99,6 +99,8 @@ fun MiuixDetailPage(
     MiuixSubPage(
         title = info?.title ?: stringResource(R.string.detail_title_default),
         onBack = onBack,
+        // 详情页宽屏走双栏布局，保持通栏不居中限宽
+        contentMaxWidth = null,
         actions = {
             // 收藏：五角星（已收藏——本地或网站书架——为实心 + 主题色，未收藏为空心星）；
             // 站方书架可用时它是弹窗里的一个复选框，没有第二个按钮。

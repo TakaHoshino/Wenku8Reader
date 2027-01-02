@@ -25,6 +25,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.hoshino.wenku8reader.data.BookListInfo
 import com.hoshino.wenku8reader.data.formatBookDate
@@ -163,11 +164,14 @@ fun MiuixBookListCard(
 
 /** MIUIX 版标签预览卡片占位：尺寸与 [MiuixBookListCard] 对齐，占位块带闪光动效。 */
 @Composable
-fun MiuixBookListCardPlaceholder(modifier: Modifier = Modifier) {
+fun MiuixBookListCardPlaceholder(
+    modifier: Modifier = Modifier,
+    horizontalPadding: Dp = 16.dp,
+) {
     Card(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 6.dp),
+            .padding(horizontal = horizontalPadding, vertical = 6.dp),
         cornerRadius = 16.dp,
         insideMargin = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
         colors = CardDefaults.defaultColors(
