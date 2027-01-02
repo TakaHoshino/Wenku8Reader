@@ -197,10 +197,11 @@
     <string name="settings_category_network_summary">主站镜像与访问方式</string>
     <string name="settings_category_update_summary">更新通道、更新源与检查频率</string>
     <string name="settings_category_storage_summary">缓存占用与清理</string>
-    <string name="settings_category_experimental_summary">账户登录、悬浮底栏与液态玻璃</string>
+    <string name="settings_category_experimental_summary">实验性功能总开关与账户登录</string>
+    <string name="settings_section_bottom_bar">底栏</string>
     <string name="settings_category_about_summary">版本、开源仓库与反馈渠道</string>
     <string name="settings_experimental_master">实验性功能总开关</string>
-    <string name="settings_experimental_master_summary">开启后才可使用账户登录、悬浮底栏与液态玻璃</string>
+    <string name="settings_experimental_master_summary">开启后才可使用账户登录等实验功能</string>
     <string name="settings_experimental_confirm_title">开启实验性功能？</string>
     <string name="settings_experimental_confirm_message">实验性功能可能不稳定，并可能在后续版本中调整。请等待倒计时结束后确认开启。</string>
     <string name="settings_experimental_confirm_wait">请等待 %1$d 秒</string>
@@ -210,9 +211,9 @@
     <string name="settings_ui_style_material3">Material 3 Expressive</string>
     <string name="settings_ui_style_miuix">MIUIX</string>
     <string name="settings_floating_bottom_bar">悬浮底栏</string>
-    <string name="settings_floating_bottom_bar_summary">HyperOS 风格的胶囊式底栏（仅 MIUIX 风格生效）</string>
+    <string name="settings_floating_bottom_bar_summary">悬浮在页面内容上方的胶囊式底栏（手机界面生效）</string>
     <string name="settings_bottom_bar_glass">底栏液态玻璃</string>
-    <string name="settings_bottom_bar_glass_summary">对底栏背后内容做实时模糊（仅悬浮底栏、Android 12L+ 生效）</string>
+    <string name="settings_bottom_bar_glass_summary">对底栏背后内容做实时模糊与折射（需开启悬浮底栏、Android 12L+ 生效）</string>
 
     <!-- 多书架（实验性） -->
     <string name="settings_multi_shelf">多书架</string>

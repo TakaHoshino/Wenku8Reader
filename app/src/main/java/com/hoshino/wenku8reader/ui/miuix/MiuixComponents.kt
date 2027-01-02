@@ -642,6 +642,6 @@ fun MiuixEmptyState(
  * 为什么是"滚动内容的内边距"而不是页面级 padding：页面级 padding 会把整页缩短，
  * 底栏位置就永远空着一条（看起来像固定底栏的槽位）；放进滚动内容里，
  * 内容可以滚到胶囊下方（玻璃模糊才有东西可糊），最后一项也能完整滚出来看到。
- * 由 `MainScaffold` 在 MIUIX + 悬浮底栏时提供（其余情况为 0）。
+ * 由 `MainScaffold` 在开启悬浮底栏（MIUIX 与 MD3 均支持）时提供（其余情况为 0）。
  */
 val LocalFloatingBarInset = staticCompositionLocalOf { 0.dp }

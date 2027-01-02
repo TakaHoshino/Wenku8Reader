@@ -59,11 +59,12 @@ data class ReaderSettingsState(
     val cacheMaxMb: Int = 30,                  // 磁盘缓存上限（MB），默认 30
     // 动效风格：true = M3 Expressive 动效（推荐默认），false = 标准动效（线性、克制）
     val expressiveMotion: Boolean = true,
-    // 实验性功能总开关：关闭时保留下方原始选项，但所有实验能力按未启用处理。
+    // 实验性功能总开关：关闭时保留下方原始选项，但其余实验能力按未启用处理
+    //（悬浮底栏与液态玻璃已转为正式设置，不受此开关控制）。
     val experimentalEnabled: Boolean = false,
-    // 实验性 UI 风格："material3"（默认，M3 Expressive）| "miuix"（MIUIX / HyperOS 风格）
+    // UI 风格："material3"（默认，M3 Expressive）| "miuix"（MIUIX / HyperOS 风格）
     val uiStyle: String = "material3",
-    // 实验性（仅 MIUIX 风格生效）：悬浮底栏（HyperOS 的胶囊式底栏）与其液态玻璃背景
+    // 正式设置（手机宽度下两种 UI 风格均生效；平板为左侧 NavigationRail）：悬浮底栏与其液态玻璃背景
     val floatingBottomBar: Boolean = true,
     val bottomBarGlass: Boolean = true,
     // 实验性：多书架（Material 与 MIUIX 都生效）。关闭时仅隐藏多书架 UI，
@@ -79,8 +80,8 @@ data class ReaderSettingsState(
     val rightPadding: Int = 20,
 ) {
     val effectiveUiStyle: String get() = uiStyle
-    val effectiveFloatingBottomBar: Boolean get() = experimentalEnabled && floatingBottomBar
-    val effectiveBottomBarGlass: Boolean get() = experimentalEnabled && bottomBarGlass
+    val effectiveFloatingBottomBar: Boolean get() = floatingBottomBar
+    val effectiveBottomBarGlass: Boolean get() = bottomBarGlass
     val effectiveMultiShelfEnabled: Boolean get() = multiShelfEnabled
     // 账户登录功能暂不可用：生效值固定为 false（开关禁用且显示关闭），存储值与已登录状态原样保留
     val effectiveAccountLoginEnabled: Boolean get() = false

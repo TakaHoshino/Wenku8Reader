@@ -135,6 +135,26 @@ fun MiuixAppearancePage(
             // 「动态取色 / 手动主题色 / 纯黑模式」这些 MD3 专属设置项。
         }
         Spacer(Modifier.height(13.dp))
+        // 底栏：正式设置（MD3 与 MIUIX 均支持）
+        MiuixSection(title = stringResource(R.string.settings_section_bottom_bar)) {
+            MiuixSwitchRow(
+                title = stringResource(R.string.settings_floating_bottom_bar),
+                summary = stringResource(R.string.settings_floating_bottom_bar_summary),
+                icon = Icons.Filled.Tune,
+                checked = rs.floatingBottomBar,
+                onCheckedChange = vm::setFloatingBottomBar,
+            )
+            MiuixRowDivider()
+            MiuixSwitchRow(
+                title = stringResource(R.string.settings_bottom_bar_glass),
+                summary = stringResource(R.string.settings_bottom_bar_glass_summary),
+                icon = Icons.Filled.Palette,
+                checked = rs.bottomBarGlass,
+                enabled = rs.floatingBottomBar,
+                onCheckedChange = vm::setBottomBarGlass,
+            )
+        }
+        Spacer(Modifier.height(13.dp))
         // 通用：触觉反馈（与 Material 版同在一处分组的做法一致）。
         // 这是应用行为设置、不是 MD3 专属项，所以 MIUIX 下同样要能调。
         MiuixSection(title = stringResource(R.string.settings_section_general)) {
@@ -291,24 +311,6 @@ fun MiuixExperimentalPage(
                         vm.setExperimentalEnabled(false)
                     }
                 },
-            )
-            MiuixRowDivider()
-            MiuixSwitchRow(
-                title = stringResource(R.string.settings_floating_bottom_bar),
-                summary = stringResource(R.string.settings_floating_bottom_bar_summary),
-                icon = Icons.Filled.Tune,
-                checked = rs.floatingBottomBar,
-                enabled = rs.experimentalEnabled,
-                onCheckedChange = vm::setFloatingBottomBar,
-            )
-            MiuixRowDivider()
-            MiuixSwitchRow(
-                title = stringResource(R.string.settings_bottom_bar_glass),
-                summary = stringResource(R.string.settings_bottom_bar_glass_summary),
-                icon = Icons.Filled.Palette,
-                checked = rs.bottomBarGlass,
-                enabled = rs.experimentalEnabled && rs.floatingBottomBar,
-                onCheckedChange = vm::setBottomBarGlass,
             )
             MiuixRowDivider()
             // 账户登录：同样是通用实验功能，且**依赖多书架**（状态机见 AccountOps，有单测）

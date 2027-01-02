@@ -23,7 +23,7 @@ import org.junit.Test
 class ReaderSettingsCodecTest {
 
     @Test
-    fun `experimental master does not gate ui style or multi shelf`() {
+    fun `experimental master does not gate ui style multi shelf or floating bar`() {
         val state = ReaderSettingsState(
             experimentalEnabled = false,
             uiStyle = "miuix",
@@ -36,8 +36,13 @@ class ReaderSettingsCodecTest {
         assertEquals("miuix", state.effectiveUiStyle)
         assertTrue(state.effectiveMultiShelfEnabled)
         assertFalse(state.effectiveAccountLoginEnabled)
-        assertFalse(state.effectiveFloatingBottomBar)
-        assertFalse(state.effectiveBottomBarGlass)
+        // 悬浮底栏与液态玻璃已转为正式设置：不受实验性总开关约束，只看自身开关
+        assertTrue(state.effectiveFloatingBottomBar)
+        assertTrue(state.effectiveBottomBarGlass)
+
+        val barDisabled = state.copy(floatingBottomBar = false, bottomBarGlass = false)
+        assertFalse(barDisabled.effectiveFloatingBottomBar)
+        assertFalse(barDisabled.effectiveBottomBarGlass)
     }
 
     @Test

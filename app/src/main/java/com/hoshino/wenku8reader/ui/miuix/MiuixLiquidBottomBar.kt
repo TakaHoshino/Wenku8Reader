@@ -127,12 +127,13 @@ internal fun MiuixLiquidBottomBar(
     tabsCount: Int,
     isDark: Boolean,
     isBlurEnabled: Boolean = true,
+    /** 强调色（滑块内选中项折射色）；默认取 MIUIX 主题，MD3 悬浮底栏可传 MaterialTheme 主色。 */
+    accentColor: Color = MiuixTheme.colorScheme.primary,
+    tabContentColor: Color = MiuixTheme.colorScheme.onSurface,
+    surfaceContainer: Color = MiuixTheme.colorScheme.surfaceContainer,
     content: @Composable RowScope.() -> Unit,
 ) {
     val pillShape = remember { CircleShape }
-    val accentColor = MiuixTheme.colorScheme.primary
-    val tabContentColor = MiuixTheme.colorScheme.onSurface
-    val surfaceContainer = MiuixTheme.colorScheme.surfaceContainer
     val containerColor = if (isBlurEnabled) surfaceContainer.copy(0.4f) else surfaceContainer
 
     val tabsBackdrop = rememberLayerBackdrop()

@@ -3,7 +3,7 @@ package com.hoshino.wenku8reader.ui.components
 import android.os.Build
 
 /**
- * MIUIX 液态玻璃（液态亚克力）支持判定。
+ * 液态玻璃（底栏实时模糊/折射）支持判定（MIUIX 与 MD3 悬浮底栏共用，基于 miuix-blur）。
  *
  * miuix-blur 的模糊依赖 `RenderEffect`，库自身声明 minSdk 32；项目最低支持 26，
  * 因此在 manifest 里用 `tools:overrideLibrary` 放行，并在这里做运行时门控：

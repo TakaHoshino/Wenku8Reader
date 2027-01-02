@@ -71,6 +71,7 @@ import com.hoshino.wenku8reader.ui.bookcase.BookcasePage
 import com.hoshino.wenku8reader.ui.components.MainPagerState
 import com.hoshino.wenku8reader.ui.components.rememberMainPagerState
 import com.hoshino.wenku8reader.ui.components.MiuixMainFloatingBar
+import com.hoshino.wenku8reader.ui.components.MaterialMainFloatingBar
 import com.hoshino.wenku8reader.ui.navigation.TABS
 import com.hoshino.wenku8reader.ui.navigation.usesSideNavigation
 import com.hoshino.wenku8reader.ui.navigation.windowWidthClass
@@ -158,7 +159,7 @@ fun MainScaffold() {
     // 启动时按设置检查更新（静默，有新版本才弹窗）
     val appContext = LocalContext.current.applicationContext as Wenku8Application
     val container = appContext.container
-    // 底栏形态与液态玻璃来自设置（仅 MIUIX 风格生效）。
+    // 底栏形态与液态玻璃来自设置（MD3 与 MIUIX 风格均支持，平板宽度仍用侧边栏）。
     // 这里刻意**只订阅需要的两个布尔**：原来直接 collect 整份 ReaderSettingsState，
     // 于是阅读器里拖一次字号滑杆（走同一个 StateFlow）也会让整个 Scaffold + NavHost 重组。
     // map + distinctUntilChanged 之后，只有这两个开关变化才会触发重组。
@@ -169,7 +170,7 @@ fun MainScaffold() {
     }.collectAsStateWithLifecycle(initialValue = container.readerSettings.flow.value.let {
         it.effectiveFloatingBottomBar to it.effectiveBottomBarGlass
     })
-    val floatingBarRequested = isMiuixStyle() && barStyle.first
+    val floatingBarRequested = barStyle.first
     // 悬浮胶囊现在浮在手势条之上（底栏自己加了 navigationBarsPadding），
     // 因此滚动内容的底部余量要把系统导航栏高度一并算进去，最后一项才不会被压住。
     val navigationBarsBottom = WindowInsets.navigationBars
@@ -544,17 +545,27 @@ fun MainScaffold() {
                 ReaderScreen(onBack = { nav.popBackStack() })
             }
         }
-                    // MIUIX 悬浮底栏：覆盖在内容之上——玻璃模糊采样的正是它背后的页面内容
+                    // 悬浮底栏：覆盖在内容之上——玻璃模糊采样的正是它背后的页面内容
                     if (isMain && showFloatingBar) {
-                        MiuixMainFloatingBar(
-                            mainPagerState = mainPagerState,
-                            backdrop = backdrop,
-                            glassEnabled = glassEnabled,
-                            modifier = Modifier
-                                .align(Alignment.BottomCenter)
-                                // 浮在手势条之上（HyperOS 的做法）
-                                .navigationBarsPadding(),
-                        )
+                        val barModifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            // 浮在手势条之上（HyperOS 的做法）
+                            .navigationBarsPadding()
+                        if (isMiuixStyle()) {
+                            MiuixMainFloatingBar(
+                                mainPagerState = mainPagerState,
+                                backdrop = backdrop,
+                                glassEnabled = glassEnabled,
+                                modifier = barModifier,
+                            )
+                        } else {
+                            MaterialMainFloatingBar(
+                                mainPagerState = mainPagerState,
+                                backdrop = backdrop,
+                                glassEnabled = glassEnabled,
+                                modifier = barModifier,
+                            )
+                        }
                     }
                 }
             }
@@ -667,13 +678,13 @@ private fun MainPagerScreen(
 }
 
 /**
- * 底栏：
- * - Material 3 风格 → M3 `NavigationBar`（与页面背景同色）；
- * - MIUIX 风格 → miuix `NavigationBar`（固定形态）。
+ * 固定底栏（未开启悬浮底栏时使用）：
+ * - Material 3 风格 → M3 `NavigationBar`；
+ * - MIUIX 风格 → miuix `NavigationBar`。
  *
- * 悬浮形态（液态玻璃胶囊）不在这里：它作为**覆盖层**绘制在内容之上（见外层 Box 里的
- * [MiuixMainFloatingBar]），因为胶囊浮在内容上方时才谈得上"对背后的内容做实时模糊+折射"，
- * 而且不占 bottomBar 槽位就不会在底部留下一条空白带。
+ * 悬浮形态（胶囊 + 可选液态玻璃）作为**覆盖层**绘制在内容之上（外层 Box 里的
+ * [MiuixMainFloatingBar] / `MaterialMainFloatingBar`），胶囊浮在内容上方才能做
+ * "对背后内容的实时模糊+折射"，不占 bottomBar 槽位也不会在底部留下空白带。
  * 切换选中页统一走弹簧动画（[MainPagerState.animateToPage]）。
  */
 @Composable

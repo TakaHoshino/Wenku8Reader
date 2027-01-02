@@ -88,6 +88,7 @@ import com.hoshino.wenku8reader.ui.components.BookListSkeleton
 import com.hoshino.wenku8reader.ui.navigation.isPadWidth
 import com.hoshino.wenku8reader.ui.components.ExpressiveScaffold
 import com.hoshino.wenku8reader.ui.components.ExpressiveTopAppBar
+import com.hoshino.wenku8reader.ui.miuix.LocalFloatingBarInset
 import com.hoshino.wenku8reader.ui.shelf.ShelfPickerDialog
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
@@ -307,7 +308,7 @@ fun BookcasePage(
                         }
                     }
                     item(key = "tail", span = { GridItemSpan(maxLineSpan) }) {
-                        Spacer(Modifier.height(24.dp))
+                        Spacer(Modifier.height(24.dp + LocalFloatingBarInset.current))
                     }
                 }
             } else {
@@ -374,7 +375,7 @@ fun BookcasePage(
                             )
                         }
                     }
-                    item { Spacer(Modifier.height(24.dp)) }
+                    item { Spacer(Modifier.height(24.dp + LocalFloatingBarInset.current)) }
                 }
             }
         }

@@ -76,6 +76,7 @@ import com.hoshino.wenku8reader.ui.components.SegmentedListItem
 import com.hoshino.wenku8reader.ui.update.UpdateDialogHost
 import com.hoshino.wenku8reader.ui.navigation.PadListContentWidth
 import com.hoshino.wenku8reader.ui.navigation.isPadWidth
+import com.hoshino.wenku8reader.ui.miuix.LocalFloatingBarInset
 
 /**
  * 设置页（主 Tab 之一）。参考 SukiSU-Ultra 的 SettingsMaterial：
@@ -228,7 +229,7 @@ fun SettingsPage(
             )
             }
 
-            Spacer(Modifier.height(24.dp))
+            Spacer(Modifier.height(24.dp + LocalFloatingBarInset.current))
         }
         }
     }
@@ -416,6 +417,7 @@ fun AppearanceSettingsPage(
         if (!rs.dynamicColor) {
             ManualColorSection(rs = rs, vm = vm)
         }
+        BottomBarSection(rs = rs, vm = vm)
         GeneralSection(rs = rs, vm = vm)
         if (rs.hapticsEnabled) {
             HapticsStrengthSection(rs = rs, vm = vm)
@@ -469,7 +471,7 @@ fun UpdateSettingsPage(
     }
 }
 
-/** 实验性（UI 风格 / 悬浮底栏 / 液态玻璃）。 */
+/** 实验性（实验性总开关与账户状态；悬浮底栏/液态玻璃已移至外观分类）。 */
 @Composable
 fun ExperimentalSettingsPage(
     onBack: () -> Unit,

@@ -258,12 +258,40 @@ internal fun ManualColorSection(
     )
 }
 
-/**
- * 实验性分组：UI 风格切换（Material 3 Expressive ↔ MIUIX）。
- *
- * 参考 SukiSU-Ultra：整套界面代码只有一份，由 [LocalUiStyle] 决定公共组件走哪套实现，
- * 根主题相应切换 `MaterialExpressiveTheme` / `MiuixTheme`，因此切换无需重启。
- */
+/** 底栏分组（外观分类下的正式设置）：悬浮底栏与底栏液态玻璃（MD3 与 MIUIX 均生效）。 */
+@Composable
+internal fun BottomBarSection(
+    rs: ReaderSettingsState,
+    vm: SettingsViewModel,
+) {
+    SegmentedColumn(
+        modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 13.dp),
+        title = stringResource(R.string.settings_section_bottom_bar),
+        items = listOf(
+            {
+                SegmentedSwitchItem(
+                    icon = Icons.Filled.Tune,
+                    title = stringResource(R.string.settings_floating_bottom_bar),
+                    summary = stringResource(R.string.settings_floating_bottom_bar_summary),
+                    checked = rs.floatingBottomBar,
+                    onCheckedChange = vm::setFloatingBottomBar,
+                )
+            },
+            {
+                SegmentedSwitchItem(
+                    icon = Icons.Filled.Palette,
+                    title = stringResource(R.string.settings_bottom_bar_glass),
+                    summary = stringResource(R.string.settings_bottom_bar_glass_summary),
+                    checked = rs.bottomBarGlass,
+                    enabled = rs.floatingBottomBar,
+                    onCheckedChange = vm::setBottomBarGlass,
+                )
+            },
+        ),
+    )
+}
+
+/** 实验性分组：实验性总开关与账户登录（悬浮底栏/液态玻璃已移至「外观 → 底栏」）。 */
 @Composable
 internal fun ExperimentalSection(
     rs: ReaderSettingsState,
@@ -314,10 +342,7 @@ internal fun ExperimentalSection(
                     onCheckedChange = {},
                 )
             },
-            // 说明：这里**不再**放「悬浮底栏 / 液态玻璃」两个开关。
-            // M3 底栏是固定样式的 NavigationBar，不接受这两个设置（见 MainScaffold 的
-            // `floatingBar = isMiuixStyle() && …`），摆在 MD3 页里只会让人以为"开了却没效果"。
-            // 它们只属于 MIUIX 的实验性页（MiuixExperimentalPage）。
+            // 悬浮底栏与液态玻璃已移至正式设置「外观 → 底栏」（BottomBarSection）。
         ),
     )
 

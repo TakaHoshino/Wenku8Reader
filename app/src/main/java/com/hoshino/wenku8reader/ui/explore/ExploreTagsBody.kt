@@ -32,6 +32,7 @@ import com.hoshino.wenku8reader.data.HomeBook
 import com.hoshino.wenku8reader.ui.components.ExpressiveEmptyState
 import com.hoshino.wenku8reader.ui.components.SkeletonBlock
 import com.hoshino.wenku8reader.ui.components.SkeletonHost
+import com.hoshino.wenku8reader.ui.miuix.LocalFloatingBarInset
 import com.hoshino.wenku8reader.ui.navigation.PadCoverCardWidth
 import com.hoshino.wenku8reader.ui.navigation.PadCoverHeight
 import com.hoshino.wenku8reader.ui.navigation.PadCoverWidth
@@ -87,7 +88,7 @@ internal fun TagsBody(
                         onOpenTag = onOpenTag,
                     )
                 }
-                item { Spacer(Modifier.height(24.dp)) }
+                item { Spacer(Modifier.height(24.dp + LocalFloatingBarInset.current)) }
             }
         }
     }
