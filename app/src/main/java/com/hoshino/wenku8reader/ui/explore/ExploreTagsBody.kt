@@ -1,8 +1,6 @@
 package com.hoshino.wenku8reader.ui.explore
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -11,7 +9,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -27,14 +24,18 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.hoshino.wenku8reader.R
 import com.hoshino.wenku8reader.data.HomeBook
 import com.hoshino.wenku8reader.ui.components.ExpressiveEmptyState
-import com.hoshino.wenku8reader.ui.components.ExpressiveLoadingIndicator
+import com.hoshino.wenku8reader.ui.components.SkeletonBlock
+import com.hoshino.wenku8reader.ui.components.SkeletonHost
+import com.hoshino.wenku8reader.ui.navigation.PadCoverCardWidth
+import com.hoshino.wenku8reader.ui.navigation.PadCoverHeight
+import com.hoshino.wenku8reader.ui.navigation.PadCoverWidth
+import com.hoshino.wenku8reader.ui.navigation.isPadWidth
 
 /**
  * 探索页「标签」页签正文。
@@ -54,9 +55,7 @@ internal fun TagsBody(
     onRetryTags: () -> Unit,
 ) {
     when {
-        ui.tagsLoading && ui.tags.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            ExpressiveLoadingIndicator()
-        }
+        ui.tagsLoading && ui.tags.isEmpty() -> TagsSkeleton()
 
         ui.tagsError != null -> ExpressiveEmptyState(
             title = ui.tagsError.asString(LocalContext.current),
@@ -73,21 +72,23 @@ internal fun TagsBody(
             modifier = Modifier.fillMaxSize(),
         )
 
-        else -> LazyColumn(Modifier.fillMaxSize()) {
-            items(ui.tags, key = { "tag_$it" }) { tag ->
-                TagRow(
-                    tag = tag,
-                    books = ui.tagBooks[tag].orEmpty(),
-                    loading = tag in ui.loadingTags,
-                    failed = tag in ui.tagPreviewErrors,
-                    generation = ui.tagsGeneration,
-                    onLoadTagPreview = onLoadTagPreview,
-                    onRetryPreview = { onRetryTagPreview(tag) },
-                    onOpenBook = onOpenBook,
-                    onOpenTag = onOpenTag,
-                )
+        else -> SkeletonHost(enabled = ui.loadingTags.isNotEmpty()) {
+            LazyColumn(Modifier.fillMaxSize()) {
+                items(ui.tags, key = { "tag_$it" }) { tag ->
+                    TagRow(
+                        tag = tag,
+                        books = ui.tagBooks[tag].orEmpty(),
+                        loading = tag in ui.loadingTags,
+                        failed = tag in ui.tagPreviewErrors,
+                        generation = ui.tagsGeneration,
+                        onLoadTagPreview = onLoadTagPreview,
+                        onRetryPreview = { onRetryTagPreview(tag) },
+                        onOpenBook = onOpenBook,
+                        onOpenTag = onOpenTag,
+                    )
+                }
+                item { Spacer(Modifier.height(24.dp)) }
             }
-            item { Spacer(Modifier.height(24.dp)) }
         }
     }
 }
@@ -161,23 +162,47 @@ private fun TagRow(
     }
 }
 
-/** 预览加载中的占位封面：尺寸与 [HomeCoverCard] 一致，避免加载完成后布局跳动。 */
+/** 预览加载中的占位：尺寸与 [HomeCoverCard] 一致（封面 + 两行书名），闪光扫过、加载完成后布局不跳动。 */
 @Composable
 private fun CoverPlaceholderRow() {
+    val pad = isPadWidth()
+    val cardWidth = if (pad) PadCoverCardWidth else 112.dp
+    val coverWidth = if (pad) PadCoverWidth else 104.dp
+    val coverHeight = if (pad) PadCoverHeight else 146.dp
+    val count = if (pad) 8 else 6
     Row(
         Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp),
     ) {
-        repeat(4) {
-            Box(
-                Modifier
-                    .padding(4.dp)
-                    .width(104.dp)
-                    .height(146.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(MaterialTheme.colorScheme.surfaceContainerHighest),
-            )
+        repeat(count) {
+            Column(
+                Modifier.width(cardWidth).padding(4.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                SkeletonBlock(height = coverHeight, width = coverWidth, shape = RoundedCornerShape(12.dp))
+                Spacer(Modifier.height(8.dp))
+                SkeletonBlock(height = 11.dp, width = 84.dp)
+                Spacer(Modifier.height(5.dp))
+                SkeletonBlock(height = 11.dp, width = 58.dp)
+            }
+        }
+    }
+}
+
+/** 标签清单加载中的骨架：分类标题 + 一排封面占位，重复若干行铺满首屏。 */
+@Composable
+private fun TagsSkeleton() {
+    SkeletonHost {
+        Column(Modifier.fillMaxSize()) {
+            repeat(3) {
+                SkeletonBlock(
+                    height = 16.dp,
+                    width = 64.dp,
+                    modifier = Modifier.padding(start = 20.dp, top = 12.dp, bottom = 6.dp),
+                )
+                CoverPlaceholderRow()
+            }
         }
     }
 }

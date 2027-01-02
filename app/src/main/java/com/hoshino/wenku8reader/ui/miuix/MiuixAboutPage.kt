@@ -44,6 +44,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.hoshino.wenku8reader.R
 import com.hoshino.wenku8reader.ui.AppViewModelProvider
 import com.hoshino.wenku8reader.ui.common.saveFileToUri
+import com.hoshino.wenku8reader.ui.navigation.PadListContentWidth
 import com.hoshino.wenku8reader.ui.settings.SettingsViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -60,6 +61,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 @Composable
 fun MiuixAboutPage(
     onBack: () -> Unit,
+    embedded: Boolean = false,
     vm: SettingsViewModel = viewModel(factory = AppViewModelProvider.Factory),
 ) {
     val uriHandler = LocalUriHandler.current
@@ -111,7 +113,12 @@ fun MiuixAboutPage(
         }
     }
 
-    MiuixSubPage(title = stringResource(R.string.about_title), onBack = onBack) { inner ->
+    MiuixSubPage(
+        title = stringResource(R.string.about_title),
+        onBack = onBack,
+        showBack = !embedded,
+        contentMaxWidth = if (embedded) null else PadListContentWidth,
+    ) { inner ->
         Column(
             Modifier
                 .fillMaxSize()

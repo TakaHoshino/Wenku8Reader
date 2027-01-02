@@ -1,8 +1,10 @@
 package com.hoshino.wenku8reader.ui.shelf
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -16,6 +18,11 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items as gridItems
+import androidx.compose.foundation.lazy.grid.items as gridItems
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -45,18 +52,22 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.hoshino.wenku8reader.R
 import com.hoshino.wenku8reader.ui.components.BookListCard
+import com.hoshino.wenku8reader.ui.components.BookListGridSkeleton
+import com.hoshino.wenku8reader.ui.components.BookListSkeleton
 import com.hoshino.wenku8reader.ui.components.ExpressiveEmptyState
-import com.hoshino.wenku8reader.ui.components.ExpressiveLoadingIndicator
 import com.hoshino.wenku8reader.ui.components.ExpressiveScaffold
 import com.hoshino.wenku8reader.ui.components.ExpressiveTopAppBar
 import com.hoshino.wenku8reader.ui.miuix.MiuixBookListCard
+import com.hoshino.wenku8reader.ui.miuix.MiuixBookListGridSkeleton
+import com.hoshino.wenku8reader.ui.miuix.MiuixBookListSkeleton
 import com.hoshino.wenku8reader.ui.miuix.MiuixEmptyState
 import com.hoshino.wenku8reader.ui.miuix.MiuixIconButton
-import com.hoshino.wenku8reader.ui.miuix.MiuixLoading
 import com.hoshino.wenku8reader.ui.miuix.MiuixSubPage
+import com.hoshino.wenku8reader.ui.navigation.isPadWidth
 import com.hoshino.wenku8reader.ui.theme.isMiuixStyle
 import top.yukonga.miuix.kmp.basic.Text as MiuixText
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import com.hoshino.wenku8reader.ui.navigation.PadListContentWidth
 
 /** 红点数字上限：超过显示 99+，可读性优先。 */
 private const val BADGE_MAX = 99
@@ -188,6 +199,7 @@ private fun MaterialShelfUpdatesContent(
         contentWindowInsets = WindowInsets.safeDrawing.only(
             WindowInsetsSides.Top + WindowInsetsSides.Horizontal,
         ),
+        contentMaxWidth = PadListContentWidth,
     ) { inner ->
         UpdatesList(
             ui = ui,
@@ -234,11 +246,14 @@ private fun UpdatesList(
     onOpenBook: (Int) -> Unit,
 ) {
     val emptyIcon = Icons.AutoMirrored.Filled.MenuBook
+    val pad = isPadWidth()
     when {
-        ui.checking && ui.entries.isEmpty() ->
-            if (isMiuixStyle()) MiuixLoading(modifier) else Box(modifier, contentAlignment = Alignment.Center) {
-                ExpressiveLoadingIndicator()
-            }
+        ui.checking && ui.entries.isEmpty() -> when {
+            pad && isMiuixStyle() -> MiuixBookListGridSkeleton(modifier)
+            pad -> BookListGridSkeleton(modifier)
+            isMiuixStyle() -> MiuixBookListSkeleton(modifier, count = 3)
+            else -> BookListSkeleton(modifier, count = 3)
+        }
 
         ui.bookCount == 0 -> UpdatesEmpty(
             title = stringResource(R.string.shelf_updates_empty_shelf),
@@ -255,32 +270,68 @@ private fun UpdatesList(
             )
         }
 
-        else -> LazyColumn(modifier = modifier) {
-            items(ui.entries, key = { it.book.id }) { entry ->
-                val footer: (@Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit)? =
-                    entry.latestTitle.takeIf { it.isNotBlank() }?.let { title ->
-                        {
-                            UpdateChapterFooter(title)
+        else -> if (pad) {
+            // Pad 宽屏：双列网格，检查进度提示与尾部留白跨整行
+            LazyVerticalGrid(
+                columns = GridCells.Adaptive(minSize = 380.dp),
+                modifier = modifier,
+                contentPadding = PaddingValues(horizontal = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                gridItems(ui.entries, key = { it.book.id }) { entry ->
+                    val footer: (@Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit)? =
+                        entry.latestTitle.takeIf { it.isNotBlank() }?.let { title ->
+                            {
+                                UpdateChapterFooter(title)
+                            }
                         }
+                    if (isMiuixStyle()) {
+                        MiuixBookListCard(
+                            book = entry.book,
+                            onClick = { onOpenBook(entry.book.id) },
+                            footer = footer,
+                            modifier = Modifier.padding(horizontal = 8.dp),
+                        )
+                    } else {
+                        BookListCard(
+                            book = entry.book,
+                            onClick = { onOpenBook(entry.book.id) },
+                            footer = footer,
+                            outerHorizontalPadding = 8.dp,
+                        )
                     }
-                if (isMiuixStyle()) {
-                    MiuixBookListCard(
-                        book = entry.book,
-                        onClick = { onOpenBook(entry.book.id) },
-                        footer = footer,
-                        // 卡片自身不带横向外边距，这里补齐 16dp（与 Material 版卡片对齐）
-                        modifier = Modifier.padding(horizontal = 16.dp),
-                    )
-                } else {
-                    BookListCard(
-                        book = entry.book,
-                        onClick = { onOpenBook(entry.book.id) },
-                        footer = footer,
-                    )
                 }
+                item(key = "hint", span = { GridItemSpan(maxLineSpan) }) { CheckingHint(ui, padded = true) }
+                item(key = "tail", span = { GridItemSpan(maxLineSpan) }) { Spacer(Modifier.height(24.dp)) }
             }
-            item(key = "hint") { CheckingHint(ui, padded = true) }
-            item(key = "tail") { Spacer(Modifier.height(24.dp)) }
+        } else {
+            LazyColumn(modifier = modifier) {
+                items(ui.entries, key = { it.book.id }) { entry ->
+                    val footer: (@Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit)? =
+                        entry.latestTitle.takeIf { it.isNotBlank() }?.let { title ->
+                            {
+                                UpdateChapterFooter(title)
+                            }
+                        }
+                    if (isMiuixStyle()) {
+                        MiuixBookListCard(
+                            book = entry.book,
+                            onClick = { onOpenBook(entry.book.id) },
+                            footer = footer,
+                            // 卡片自身不带横向外边距，这里补齐 16dp（与 Material 版卡片对齐）
+                            modifier = Modifier.padding(horizontal = 16.dp),
+                        )
+                    } else {
+                        BookListCard(
+                            book = entry.book,
+                            onClick = { onOpenBook(entry.book.id) },
+                            footer = footer,
+                        )
+                    }
+                }
+                item(key = "hint") { CheckingHint(ui, padded = true) }
+                item(key = "tail") { Spacer(Modifier.height(24.dp)) }
+            }
         }
     }
 }

@@ -45,6 +45,7 @@ import com.hoshino.wenku8reader.data.local.isDarkTheme
 import com.hoshino.wenku8reader.ui.AppViewModelProvider
 import com.hoshino.wenku8reader.ui.common.copyReaderBackgroundToInternal
 import com.hoshino.wenku8reader.ui.common.fontFamilyFor
+import com.hoshino.wenku8reader.ui.navigation.PadListContentWidth
 import com.hoshino.wenku8reader.ui.settings.SettingsViewModel
 import java.io.File
 import kotlin.math.roundToInt
@@ -102,6 +103,7 @@ private val DARK_MODE_OPTIONS = listOf(
 @Composable
 fun MiuixCustomizationPage(
     onBack: () -> Unit,
+    embedded: Boolean = false,
     vm: SettingsViewModel = viewModel(factory = AppViewModelProvider.Factory),
 ) {
     val rs by vm.ui.collectAsStateWithLifecycle()
@@ -121,7 +123,12 @@ fun MiuixCustomizationPage(
         }
     }
 
-    MiuixSubPage(title = stringResource(R.string.settings_section_reading), onBack = onBack) { inner ->
+    MiuixSubPage(
+        title = stringResource(R.string.settings_section_reading),
+        onBack = onBack,
+        showBack = !embedded,
+        contentMaxWidth = if (embedded) null else PadListContentWidth,
+    ) { inner ->
         Column(
             Modifier
                 .fillMaxSize()

@@ -30,6 +30,7 @@ import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import com.hoshino.wenku8reader.ui.navigation.PadListContentWidth
 
 /**
  * 账户二级页（MIUIX 版）——与 Material 版（`ui/account/AccountScreen.kt`）零复用，
@@ -38,6 +39,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 @Composable
 fun MiuixAccountPage(
     onBack: () -> Unit,
+    embedded: Boolean = false,
     vm: AccountViewModel = viewModel(factory = AppViewModelProvider.Factory),
 ) {
     val ui by vm.ui.collectAsStateWithLifecycle()
@@ -54,7 +56,12 @@ fun MiuixAccountPage(
 
     LaunchedEffect(Unit) { vm.refresh() }
 
-    MiuixSubPage(title = stringResource(R.string.settings_account_login), onBack = onBack) { inner ->
+    MiuixSubPage(
+        title = stringResource(R.string.settings_account_login),
+        onBack = onBack,
+        showBack = !embedded,
+        contentMaxWidth = if (embedded) null else PadListContentWidth,
+    ) { inner ->
         Column(
             Modifier
                 .fillMaxSize()

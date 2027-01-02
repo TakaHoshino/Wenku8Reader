@@ -47,6 +47,8 @@ import com.hoshino.wenku8reader.data.local.DEFAULT_SHELF
 import com.hoshino.wenku8reader.data.local.WENKU8_SHELF
 import com.hoshino.wenku8reader.ui.AppViewModelProvider
 import com.hoshino.wenku8reader.ui.common.CoverImage
+import com.hoshino.wenku8reader.ui.components.SkeletonBlock
+import com.hoshino.wenku8reader.ui.components.SkeletonHost
 import com.hoshino.wenku8reader.ui.detail.DetailViewModel
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
@@ -97,6 +99,8 @@ fun MiuixDetailPage(
     MiuixSubPage(
         title = info?.title ?: stringResource(R.string.detail_title_default),
         onBack = onBack,
+        // 详情页宽屏走双栏布局，保持通栏不居中限宽
+        contentMaxWidth = null,
         actions = {
             // 收藏：五角星（已收藏——本地或网站书架——为实心 + 主题色，未收藏为空心星）；
             // 站方书架可用时它是弹窗里的一个复选框，没有第二个按钮。
@@ -130,7 +134,7 @@ fun MiuixDetailPage(
     ) { inner ->
         val book = info
         when {
-            ui.loading && book == null -> MiuixLoading(
+            ui.loading && book == null -> MiuixDetailSkeleton(
                 Modifier.fillMaxSize().padding(inner),
             )
 
@@ -244,6 +248,133 @@ fun MiuixDetailPage(
                 vm.applyFavorite(result.shelves, result.siteShelf)
             },
         )
+    }
+}
+
+/**
+ * MIUIX 详情页骨架：信息卡（封面 110×156 + 标题 / 作者 / 三行信息 + 标签）+ 主按钮 + 下载卡 + 简介卡。
+ * 宽屏与真实页面一样按 1.15 : 0.85 双列排布；加载完成后内容在原位出现、不跳动。
+ */
+@Composable
+private fun MiuixDetailSkeleton(modifier: Modifier = Modifier) {
+    SkeletonHost {
+        BoxWithConstraints(
+            modifier = modifier
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp),
+        ) {
+            if (maxWidth >= DetailWideBreakpoint) {
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                    verticalAlignment = Alignment.Top,
+                ) {
+                    Column(
+                        Modifier.weight(1.15f),
+                        verticalArrangement = Arrangement.spacedBy(13.dp),
+                    ) {
+                        MiuixDetailInfoCardSkeleton()
+                        MiuixDetailPrimaryButtonSkeleton()
+                    }
+                    Column(
+                        Modifier.weight(0.85f),
+                        verticalArrangement = Arrangement.spacedBy(13.dp),
+                    ) {
+                        MiuixDetailDescriptionSkeleton()
+                        MiuixDownloadCardSkeleton()
+                    }
+                }
+                Spacer(Modifier.height(24.dp))
+            } else {
+                Column(
+                    Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(13.dp),
+                ) {
+                    MiuixDetailInfoCardSkeleton()
+                    MiuixDetailPrimaryButtonSkeleton()
+                    MiuixDownloadCardSkeleton()
+                    MiuixDetailDescriptionSkeleton()
+                    Spacer(Modifier.height(24.dp))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun MiuixDetailInfoCardSkeleton() {
+    MiuixSection {
+        Row(Modifier.fillMaxWidth().padding(14.dp)) {
+            SkeletonBlock(height = 156.dp, width = 110.dp, shape = RoundedCornerShape(12.dp))
+            Spacer(Modifier.width(14.dp))
+            Column(Modifier.weight(1f)) {
+                SkeletonBlock(height = 20.dp, modifier = Modifier.fillMaxWidth(0.8f))
+                Spacer(Modifier.height(10.dp))
+                SkeletonBlock(height = 14.dp, modifier = Modifier.fillMaxWidth(0.45f))
+                Spacer(Modifier.height(10.dp))
+                SkeletonBlock(height = 13.dp, width = 100.dp)
+                Spacer(Modifier.height(8.dp))
+                SkeletonBlock(height = 13.dp, width = 84.dp)
+                Spacer(Modifier.height(8.dp))
+                SkeletonBlock(height = 13.dp, width = 92.dp)
+            }
+        }
+        Row(
+            Modifier.padding(start = 14.dp, end = 14.dp, bottom = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            repeat(4) {
+                SkeletonBlock(height = 24.dp, width = 44.dp, shape = RoundedCornerShape(percent = 50))
+            }
+        }
+    }
+}
+
+@Composable
+private fun MiuixDetailPrimaryButtonSkeleton() {
+    SkeletonBlock(
+        height = 52.dp,
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
+    )
+}
+
+@Composable
+private fun MiuixDetailDescriptionSkeleton() {
+    MiuixSection {
+        Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+            SkeletonBlock(height = 14.dp, width = 64.dp)
+            Spacer(Modifier.height(12.dp))
+            repeat(4) { i ->
+                SkeletonBlock(
+                    height = 13.dp,
+                    modifier = Modifier.fillMaxWidth(if (i == 3) 0.55f else 1f),
+                )
+                if (i < 3) Spacer(Modifier.height(8.dp))
+            }
+        }
+    }
+}
+
+@Composable
+private fun MiuixDownloadCardSkeleton() {
+    MiuixSection {
+        Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+            SkeletonBlock(height = 15.dp, width = 88.dp)
+            Spacer(Modifier.height(12.dp))
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                repeat(2) {
+                    SkeletonBlock(
+                        height = 44.dp,
+                        modifier = Modifier.weight(1f),
+                        shape = RoundedCornerShape(16.dp),
+                    )
+                }
+            }
+        }
     }
 }
 

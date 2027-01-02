@@ -62,6 +62,7 @@ import com.hoshino.wenku8reader.ui.components.ExpressiveTopAppBar
 import com.hoshino.wenku8reader.ui.components.SegmentedColumn
 import com.hoshino.wenku8reader.ui.components.SegmentedListItem
 import java.time.DayOfWeek
+import com.hoshino.wenku8reader.ui.navigation.PadListContentWidth
 
 private val CellSize = 14.dp
 private val CellGap = 3.dp
@@ -99,6 +100,7 @@ fun ReadingStatsScreen(
             )
         },
         contentWindowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
+        contentMaxWidth = PadListContentWidth,
     ) { inner ->
         Column(
             Modifier

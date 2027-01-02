@@ -53,6 +53,7 @@ import com.hoshino.wenku8reader.ui.components.ExpressiveScaffold
 import com.hoshino.wenku8reader.ui.components.SegmentedColumn
 import com.hoshino.wenku8reader.ui.components.SegmentedListItem
 import com.hoshino.wenku8reader.ui.components.rememberExpressiveScrollBehavior
+import com.hoshino.wenku8reader.ui.navigation.PadListContentWidth
 
 /**
  * 「管理书架」页（Material 3 Expressive 版）。
@@ -112,6 +113,7 @@ fun ShelfManageScreen(
         contentWindowInsets = WindowInsets.safeDrawing.only(
             WindowInsetsSides.Top + WindowInsetsSides.Horizontal,
         ),
+        contentMaxWidth = PadListContentWidth,
     ) { inner ->
         LazyColumn(
             modifier = Modifier

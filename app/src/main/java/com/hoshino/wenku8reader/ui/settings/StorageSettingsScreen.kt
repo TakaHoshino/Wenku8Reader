@@ -51,6 +51,7 @@ import com.hoshino.wenku8reader.ui.components.SegmentedColumn
 import com.hoshino.wenku8reader.ui.components.SegmentedDropdownItem
 import com.hoshino.wenku8reader.ui.components.SegmentedListItem
 import com.hoshino.wenku8reader.ui.components.rememberExpressiveScrollBehavior
+import com.hoshino.wenku8reader.ui.navigation.PadListContentWidth
 
 /**
  * 存储设置二级页：占用合计（与系统设置同口径）、按类型清理、过期阅读记录、缓存上限。
@@ -63,6 +64,7 @@ import com.hoshino.wenku8reader.ui.components.rememberExpressiveScrollBehavior
 @Composable
 fun StorageSettingsPage(
     onBack: () -> Unit,
+    embedded: Boolean = false,
     vm: SettingsViewModel = viewModel(factory = AppViewModelProvider.Factory),
 ) {
     val rs by vm.ui.collectAsStateWithLifecycle()
@@ -105,11 +107,13 @@ fun StorageSettingsPage(
             ExpressiveLargeTopAppBar(
                 title = stringResource(R.string.settings_storage),
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(
-                            Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(R.string.action_back),
-                        )
+                    if (!embedded) {
+                        IconButton(onClick = onBack) {
+                            Icon(
+                                Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = stringResource(R.string.action_back),
+                            )
+                        }
                     }
                 },
                 windowInsets = WindowInsets.safeDrawing.only(
@@ -121,6 +125,7 @@ fun StorageSettingsPage(
         contentWindowInsets = WindowInsets.safeDrawing.only(
             WindowInsetsSides.Top + WindowInsetsSides.Horizontal,
         ),
+        contentMaxWidth = if (embedded) null else PadListContentWidth,
     ) { inner ->
         Column(
             Modifier

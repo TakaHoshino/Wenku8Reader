@@ -22,7 +22,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items as gridItems
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -30,6 +35,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Sort
 import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.automirrored.filled.LibraryBooks
+import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.MoreVert
@@ -60,6 +66,7 @@ import com.hoshino.wenku8reader.ui.bookcase.BookcaseSortType
 import com.hoshino.wenku8reader.ui.bookcase.BookcaseViewModel
 import com.hoshino.wenku8reader.ui.common.readTextFromUri
 import com.hoshino.wenku8reader.ui.common.saveTextToUri
+import com.hoshino.wenku8reader.ui.navigation.isPadWidth
 import com.hoshino.wenku8reader.data.BookListInfo
 import top.yukonga.miuix.kmp.basic.LinearProgressIndicator
 import top.yukonga.miuix.kmp.basic.Text
@@ -131,11 +138,16 @@ fun MiuixBookcasePage(
     MiuixPage(
         title = stringResource(R.string.bookcase_title),
         actions = {
-            // 顶栏只留高频「刷新」，备份/书架管理/统计/下载收进右上角 ⋮（HyperOS 顶栏一般不超过 2~3 个图标）
+            // 顶栏留高频项：刷新 / 统计 / ⋮（HyperOS 顶栏一般不超过 2~3 个图标）
             MiuixIconButton(
                 icon = Icons.Filled.Refresh,
                 contentDescription = stringResource(R.string.action_refresh),
                 onClick = { vm.load() },
+            )
+            MiuixIconButton(
+                icon = Icons.Filled.BarChart,
+                contentDescription = stringResource(R.string.action_stats),
+                onClick = onOpenStats,
             )
             var showMoreMenu by remember { mutableStateOf(false) }
             Box {
@@ -168,13 +180,6 @@ fun MiuixBookcasePage(
                             )
                         }
                         BasicComponent(
-                            title = stringResource(R.string.action_stats),
-                            onClick = {
-                                showMoreMenu = false
-                                onOpenStats()
-                            },
-                        )
-                        BasicComponent(
                             title = stringResource(R.string.action_downloads),
                             onClick = {
                                 showMoreMenu = false
@@ -187,11 +192,19 @@ fun MiuixBookcasePage(
         },
     ) { inner ->
         when {
-            ui.isLoading && ui.entries.isEmpty() -> MiuixLoading(
-                Modifier
-                    .fillMaxSize()
-                    .padding(inner),
-            )
+            ui.isLoading && ui.entries.isEmpty() -> if (isPadWidth()) {
+                MiuixBookListGridSkeleton(
+                    Modifier
+                        .fillMaxSize()
+                        .padding(inner),
+                )
+            } else {
+                MiuixBookListSkeleton(
+                    Modifier
+                        .fillMaxSize()
+                        .padding(inner),
+                )
+            }
 
             ui.error != null && ui.entries.isEmpty() -> MiuixEmptyState(
                 title = ui.error?.asString(androidx.compose.ui.platform.LocalContext.current) ?: "",
@@ -214,80 +227,163 @@ fun MiuixBookcasePage(
                     .padding(inner),
             )
 
-            else -> LazyColumn(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(inner),
-                contentPadding = androidx.compose.foundation.layout.PaddingValues(
-                    start = 16.dp,
-                    end = 16.dp,
-                    top = 4.dp,
-                    bottom = 24.dp + LocalFloatingBarInset.current,
-                ),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                if (ui.multiShelfEnabled) {
-                    item(key = "shelf_switch") {
-                        MiuixShelfSwitcherRow(
-                            shelves = ui.shelves,
-                            selected = ui.selectedShelf,
-                            onSelect = { vm.selectShelf(it) },
-                            modifier = Modifier.padding(
-                                start = 16.dp,
-                                end = 16.dp,
-                                bottom = 8.dp,
-                            ),
-                        )
+            // Pad 宽屏：双列卡片网格（列宽自适应），避免单行卡片被拉成通栏长条；
+            // 排序区收窄成独立控制卡，不再横跨整屏。
+            else -> if (isPadWidth()) {
+                LazyVerticalGrid(
+                    columns = GridCells.Adaptive(minSize = 380.dp),
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(inner),
+                    contentPadding = PaddingValues(
+                        start = 16.dp,
+                        end = 16.dp,
+                        top = 4.dp,
+                        bottom = 24.dp + LocalFloatingBarInset.current,
+                    ),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    if (ui.multiShelfEnabled) {
+                        item(key = "shelf_switch", span = { GridItemSpan(maxLineSpan) }) {
+                            MiuixShelfSwitcherRow(
+                                shelves = ui.shelves,
+                                selected = ui.selectedShelf,
+                                onSelect = { vm.selectShelf(it) },
+                                modifier = Modifier.padding(
+                                    start = 4.dp,
+                                    end = 4.dp,
+                                    bottom = 8.dp,
+                                ),
+                            )
+                        }
                     }
-                }
-                item(key = "sort") {
-                    MiuixSection(title = stringResource(R.string.bookcase_sort)) {
-                        MiuixDropdownRow(
+                    item(key = "sort", span = { GridItemSpan(maxLineSpan) }) {
+                        MiuixSection(
                             title = stringResource(R.string.bookcase_sort),
-                            icon = Icons.AutoMirrored.Filled.Sort,
-                            items = BookcaseSortType.entries.map { stringResource(it.labelRes) },
-                            selectedIndex = BookcaseSortType.entries
-                                .indexOf(ui.sortType).coerceAtLeast(0),
-                            onSelected = { index ->
-                                vm.setSortType(BookcaseSortType.entries[index])
-                            },
-                        )
-                        MiuixRowDivider()
-                        MiuixSwitchRow(
-                            title = stringResource(R.string.bookcase_sort_reverse),
-                            icon = Icons.Filled.SwapVert,
-                            checked = ui.sortReversed,
-                            enabled = ui.sortType != BookcaseSortType.DEFAULT,
-                            onCheckedChange = { vm.setSortReversed(it) },
-                        )
+                            modifier = Modifier.widthIn(max = 480.dp),
+                        ) {
+                            MiuixDropdownRow(
+                                title = stringResource(R.string.bookcase_sort),
+                                icon = Icons.AutoMirrored.Filled.Sort,
+                                items = BookcaseSortType.entries.map { stringResource(it.labelRes) },
+                                selectedIndex = BookcaseSortType.entries
+                                    .indexOf(ui.sortType).coerceAtLeast(0),
+                                onSelected = { index ->
+                                    vm.setSortType(BookcaseSortType.entries[index])
+                                },
+                            )
+                            MiuixRowDivider()
+                            MiuixSwitchRow(
+                                title = stringResource(R.string.bookcase_sort_reverse),
+                                icon = Icons.Filled.SwapVert,
+                                checked = ui.sortReversed,
+                                enabled = ui.sortType != BookcaseSortType.DEFAULT,
+                                onCheckedChange = { vm.setSortReversed(it) },
+                            )
+                        }
+                    }
+                    if (ui.entries.isEmpty()) {
+                        item(key = "shelf_empty", span = { GridItemSpan(maxLineSpan) }) {
+                            MiuixEmptyState(
+                                title = stringResource(
+                                    if (ui.siteShelf) R.string.wenku8_shelf_empty
+                                    else R.string.bookcase_shelf_empty,
+                                ),
+                                icon = Icons.AutoMirrored.Filled.MenuBook,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(320.dp),
+                            )
+                        }
+                    } else {
+                        gridItems(ui.entries, key = { it.bookId }) { entry ->
+                            MiuixBookCard(
+                                entry = entry,
+                                onOpenBook = onOpenBook,
+                                onLongPress = {
+                                    if (ui.siteShelf) removingSiteEntry = entry
+                                    else if (ui.multiShelfEnabled) movingEntry = entry
+                                },
+                            )
+                        }
                     }
                 }
-                if (ui.entries.isEmpty()) {
-                    // 当前书架为空：空态作为列表的一项，切换条与排序条依然可见可用。
-                    // 固定高度是必要的——LazyColumn 的项在主轴上没有上界，fillMaxSize 无从生效。
-                    item(key = "shelf_empty") {
-                        MiuixEmptyState(
-                            title = stringResource(
-                                if (ui.siteShelf) R.string.wenku8_shelf_empty
-                                else R.string.bookcase_shelf_empty,
-                            ),
-                            icon = Icons.AutoMirrored.Filled.MenuBook,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(320.dp),
-                        )
+            } else {
+                LazyColumn(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(inner),
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(
+                        start = 16.dp,
+                        end = 16.dp,
+                        top = 4.dp,
+                        bottom = 24.dp + LocalFloatingBarInset.current,
+                    ),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    if (ui.multiShelfEnabled) {
+                        item(key = "shelf_switch") {
+                            MiuixShelfSwitcherRow(
+                                shelves = ui.shelves,
+                                selected = ui.selectedShelf,
+                                onSelect = { vm.selectShelf(it) },
+                                modifier = Modifier.padding(
+                                    start = 16.dp,
+                                    end = 16.dp,
+                                    bottom = 8.dp,
+                                ),
+                            )
+                        }
                     }
-                } else {
-                    items(ui.entries, key = { it.bookId }) { entry ->
-                        MiuixBookCard(
-                            entry = entry,
-                            onOpenBook = onOpenBook,
-                            onLongPress = {
-                                // 站方书架：移出网站书架；本地书架：编辑所属书架
-                                if (ui.siteShelf) removingSiteEntry = entry
-                                else if (ui.multiShelfEnabled) movingEntry = entry
-                            },
-                        )
+                    item(key = "sort") {
+                        MiuixSection(title = stringResource(R.string.bookcase_sort)) {
+                            MiuixDropdownRow(
+                                title = stringResource(R.string.bookcase_sort),
+                                icon = Icons.AutoMirrored.Filled.Sort,
+                                items = BookcaseSortType.entries.map { stringResource(it.labelRes) },
+                                selectedIndex = BookcaseSortType.entries
+                                    .indexOf(ui.sortType).coerceAtLeast(0),
+                                onSelected = { index ->
+                                    vm.setSortType(BookcaseSortType.entries[index])
+                                },
+                            )
+                            MiuixRowDivider()
+                            MiuixSwitchRow(
+                                title = stringResource(R.string.bookcase_sort_reverse),
+                                icon = Icons.Filled.SwapVert,
+                                checked = ui.sortReversed,
+                                enabled = ui.sortType != BookcaseSortType.DEFAULT,
+                                onCheckedChange = { vm.setSortReversed(it) },
+                            )
+                        }
+                    }
+                    if (ui.entries.isEmpty()) {
+                        // 当前书架为空：空态作为列表的一项，切换条与排序条依然可见可用。
+                        // 固定高度是必要的——LazyColumn 的项在主轴上没有上界，fillMaxSize 无从生效。
+                        item(key = "shelf_empty") {
+                            MiuixEmptyState(
+                                title = stringResource(
+                                    if (ui.siteShelf) R.string.wenku8_shelf_empty
+                                    else R.string.bookcase_shelf_empty,
+                                ),
+                                icon = Icons.AutoMirrored.Filled.MenuBook,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(320.dp),
+                            )
+                        }
+                    } else {
+                        items(ui.entries, key = { it.bookId }) { entry ->
+                            MiuixBookCard(
+                                entry = entry,
+                                onOpenBook = onOpenBook,
+                                onLongPress = {
+                                    // 站方书架：移出网站书架；本地书架：编辑所属书架
+                                    if (ui.siteShelf) removingSiteEntry = entry
+                                    else if (ui.multiShelfEnabled) movingEntry = entry
+                                },
+                            )
+                        }
                     }
                 }
             }
@@ -346,6 +442,41 @@ fun MiuixBookcasePage(
                     )
                 }
             }
+        }
+    }
+
+    pendingImportText?.let { text ->
+        WindowDialog(
+            show = true,
+            title = stringResource(R.string.bookcase_import_confirm_title),
+            summary = stringResource(R.string.bookcase_import_confirm_message),
+            onDismissRequest = { pendingImportText = null },
+        ) {
+            MiuixDialogButtons(
+                confirmText = stringResource(R.string.action_confirm),
+                dismissText = stringResource(R.string.action_cancel),
+                onConfirm = {
+                    pendingImportText = null
+                    scope.launch {
+                        val result = vm.importShelfConfig(text)
+                        Toast.makeText(
+                            context,
+                            if (result == null) {
+                                context.getString(R.string.bookcase_import_invalid)
+                            } else {
+                                context.getString(
+                                    R.string.bookcase_import_success,
+                                    result.shelvesAdded,
+                                    result.booksAdded,
+                                    result.booksMerged,
+                                )
+                            },
+                            Toast.LENGTH_LONG,
+                        ).show()
+                    }
+                },
+                onDismiss = { pendingImportText = null },
+            )
         }
     }
 

@@ -53,9 +53,11 @@ import com.hoshino.wenku8reader.data.Volume
 import com.hoshino.wenku8reader.ui.AppViewModelProvider
 import com.hoshino.wenku8reader.ui.components.ExpressiveEmptyState
 import com.hoshino.wenku8reader.ui.components.ExpressiveLargeTopAppBar
-import com.hoshino.wenku8reader.ui.components.ExpressiveLoadingIndicator
 import com.hoshino.wenku8reader.ui.components.ExpressiveScaffold
+import com.hoshino.wenku8reader.ui.components.SkeletonBlock
+import com.hoshino.wenku8reader.ui.components.SkeletonHost
 import com.hoshino.wenku8reader.ui.components.rememberExpressiveScrollBehavior
+import com.hoshino.wenku8reader.ui.navigation.PadListContentWidth
 
 /**
  * 目录页（独立二级页面）：分卷可折叠列表。
@@ -98,11 +100,14 @@ fun TocScreen(
             )
         },
         contentWindowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
+        contentMaxWidth = PadListContentWidth,
     ) { inner ->
         when {
-            ui.loading -> Box(Modifier.fillMaxSize().padding(inner), contentAlignment = Alignment.Center) {
-                ExpressiveLoadingIndicator()
-            }
+            ui.loading -> TocSkeleton(
+                Modifier
+                    .fillMaxSize()
+                    .padding(inner),
+            )
 
             ui.volumes.isEmpty() -> ExpressiveEmptyState(
                 title = stringResource(R.string.toc_empty),
@@ -134,6 +139,34 @@ fun TocScreen(
     }
 }
 
+/** 目录加载骨架：卷头（折叠箭头 + 卷名）+ 若干章节行，与真实分卷列表同缩进。 */
+@Composable
+private fun TocSkeleton(modifier: Modifier = Modifier) {
+    SkeletonHost {
+        Column(modifier.padding(top = 4.dp)) {
+            repeat(2) {
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    SkeletonBlock(height = 18.dp, width = 18.dp)
+                    Spacer(Modifier.width(8.dp))
+                    SkeletonBlock(height = 18.dp, width = 120.dp)
+                }
+                repeat(7) { i ->
+                    SkeletonBlock(
+                        height = 14.dp,
+                        width = (150 + (i * 41) % 110).dp,
+                        modifier = Modifier.padding(start = 40.dp, top = 10.dp, bottom = 10.dp),
+                    )
+                }
+            }
+        }
+    }
+}
+
 @Composable
 private fun VolumeSection(
     volume: Volume,
@@ -142,8 +175,7 @@ private fun VolumeSection(
     collapsed: Boolean,
     onToggle: () -> Unit,
     onOpenChapter: (String) -> Unit,
-) {
-    Column(Modifier.fillMaxWidth()) {
+) {    Column(Modifier.fillMaxWidth()) {
         // 卷头（可折叠）
         Row(
             Modifier

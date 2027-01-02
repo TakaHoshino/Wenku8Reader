@@ -7,12 +7,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -23,6 +21,7 @@ import coil.request.ImageRequest
 import com.hoshino.wenku8reader.R
 import com.hoshino.wenku8reader.data.Wenku8Hosts
 import com.hoshino.wenku8reader.ui.common.CronetImageRequest
+import com.hoshino.wenku8reader.ui.components.shimmer
 
 /**
  * 阅读器插图（正文里的图片统一走这个组件）。
@@ -74,14 +73,13 @@ fun ReaderIllustration(
             .then(interaction),
         contentScale = contentScale,
         loading = {
+            // 占位尺寸与加载后的插图一致（全宽 × 240dp），闪光扫过；加载完成不留布局跳动
             Box(
                 Modifier
                     .fillMaxWidth()
-                    .height(240.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp)
-            }
+                    .height(240.dp)
+                    .shimmer(RoundedCornerShape(8.dp)),
+            )
         },
     )
 }

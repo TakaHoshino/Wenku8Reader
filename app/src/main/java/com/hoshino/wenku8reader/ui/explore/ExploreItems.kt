@@ -16,6 +16,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.hoshino.wenku8reader.data.HomeBook
 import com.hoshino.wenku8reader.ui.common.CoverImage
+import com.hoshino.wenku8reader.ui.navigation.PadCoverCardWidth
+import com.hoshino.wenku8reader.ui.navigation.PadCoverHeight
+import com.hoshino.wenku8reader.ui.navigation.PadCoverWidth
+import com.hoshino.wenku8reader.ui.navigation.isPadWidth
 
 /**
  * 探索页可复用的列表项组件（从 `ExploreScreen.kt` 拆出，见评估报告 2.5-3）。
@@ -26,9 +30,11 @@ import com.hoshino.wenku8reader.ui.common.CoverImage
  */
 @Composable
 internal fun HomeCoverCard(b: HomeBook, onOpenBook: (Int) -> Unit) {
+    // Pad 宽屏：封面适当放大，一行铺更多内容、避免右侧大片空白；手机保持原尺寸
+    val pad = isPadWidth()
     Column(
         Modifier
-            .width(104.dp)
+            .width(if (pad) PadCoverCardWidth else 104.dp)
             .padding(4.dp)
             // 高频组合项：用普通 clickable，避免 pressClickable 的动画状态开销
             .clickable { onOpenBook(b.id) },
@@ -36,8 +42,8 @@ internal fun HomeCoverCard(b: HomeBook, onOpenBook: (Int) -> Unit) {
     ) {
         CoverImage(
             url = b.coverUrl,
-            width = 104.dp,
-            height = 146.dp,
+            width = if (pad) PadCoverWidth else 104.dp,
+            height = if (pad) PadCoverHeight else 146.dp,
             contentDescription = b.name,
             // 封面圆角对齐 M3 Expressive 形状刻度的 medium（12dp）
             cornerRadius = 12.dp,

@@ -9,10 +9,12 @@ import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -23,6 +25,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -43,6 +46,7 @@ import com.hoshino.wenku8reader.Wenku8Application
 import com.hoshino.wenku8reader.data.FileSaver
 import com.hoshino.wenku8reader.data.Wenku8Hosts
 import com.hoshino.wenku8reader.ui.common.CronetImageRequest
+import com.hoshino.wenku8reader.ui.components.shimmer
 import com.hoshino.wenku8reader.di.AppContainer
 import com.hoshino.wenku8reader.ui.theme.isMiuixStyle
 import kotlin.math.abs
@@ -89,7 +93,14 @@ fun ReaderImagePreview(
             .setHeader("Referer", Wenku8Hosts.IMAGE_REFERER)
             .build()
     }
-    val painter = rememberAsyncImagePainter(request)
+    // 加载中占位：原图拉取期间在黑底上显示一块与插图比例相近的闪光骨架
+    var loading by remember(url) { mutableStateOf(true) }
+    val painter = rememberAsyncImagePainter(
+        model = request,
+        onLoading = { loading = true },
+        onSuccess = { loading = false },
+        onError = { loading = false },
+    )
 
     var scale by remember { mutableFloatStateOf(1f) }
     var offset by remember { mutableStateOf(Offset.Zero) }
@@ -178,6 +189,15 @@ fun ReaderImagePreview(
                     translationY = offset.y
                 },
         )
+        if (loading) {
+            Box(
+                Modifier
+                    .align(Alignment.Center)
+                    .fillMaxWidth(0.72f)
+                    .aspectRatio(1.5f)
+                    .shimmer(RoundedCornerShape(12.dp)),
+            )
+        }
     }
 
     if (showSaveDialog) {
