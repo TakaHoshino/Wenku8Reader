@@ -1,6 +1,7 @@
 package com.hoshino.wenku8reader.ui.miuix
 
 import android.app.Activity
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
@@ -55,6 +56,14 @@ fun MiuixAccountPage(
     }
 
     LaunchedEffect(Unit) { vm.refresh() }
+    // 与 Material 版一致：网站登录成功 / 退出登录等一次性通知用短提示展示，并及时消费掉，
+    // 避免 notice 一直残留在 ViewModel 里或切到 MD3 后才突然弹出。
+    LaunchedEffect(ui.notice) {
+        ui.notice?.let { message ->
+            Toast.makeText(context, message.asString(context), Toast.LENGTH_SHORT).show()
+            vm.dismissNotice()
+        }
+    }
 
     MiuixSubPage(
         title = stringResource(R.string.settings_account_login),

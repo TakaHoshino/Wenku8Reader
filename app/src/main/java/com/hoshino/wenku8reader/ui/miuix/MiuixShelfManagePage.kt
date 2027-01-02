@@ -1,5 +1,6 @@
 package com.hoshino.wenku8reader.ui.miuix
 
+import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -15,12 +16,14 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -53,9 +56,17 @@ fun MiuixShelfManagePage(
     vm: ShelfManageViewModel = viewModel(factory = AppViewModelProvider.Factory),
 ) {
     val ui by vm.ui.collectAsStateWithLifecycle()
+    val context = LocalContext.current
     var editor by remember { mutableStateOf<ShelfEditorState?>(null) }
     var pendingDelete by remember { mutableStateOf<ShelfRow?>(null) }
     val customShelves = remember(ui.rows) { ui.rows.map { it.name }.filter { it != DEFAULT_SHELF } }
+
+    // ViewModel 层二次校验失败等提示：之前 MIUIX 页没有收集 vm.messages，导致提示被直接丢弃
+    LaunchedEffect(Unit) {
+        vm.messages.collect { message ->
+            Toast.makeText(context, message.asString(context), Toast.LENGTH_SHORT).show()
+        }
+    }
 
     MiuixSubPage(
         title = stringResource(R.string.shelf_manage_title),

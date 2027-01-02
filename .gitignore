@@ -47,6 +47,12 @@ captures/
 # ===== 其他编辑器 =====
 .vscode/
 
+# ===== WorkBuddy 本地工作文件（勿提交） =====
+.workbuddy/
+.sheet-materials/
+.*.ref/
+Wenku8Reader_变更记录*.xlsx
+
 # ===== 操作系统文件 =====
 .DS_Store
 Thumbs.db

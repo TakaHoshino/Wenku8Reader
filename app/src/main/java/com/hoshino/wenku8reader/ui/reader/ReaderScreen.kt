@@ -39,6 +39,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -343,11 +344,17 @@ fun ReaderScreen(
                 }
             }
             val spreadCount = (pagedChapters.size + columnCount - 1) / columnCount
-            val pagerState = rememberPagerState { spreadCount }
+            // 每章独立的 PagerState：切章即重建为第 0 页的新状态，丢弃上一章遗留的页码/偏移
+            // 以及尚未结束的翻页动画；分页完成后新 Pager 首次测量即落在第 0 页。
+            val pagerState = key(chapter) { rememberPagerState { spreadCount } }
             LaunchedEffect(chapter) {
                 suppressImmersiveUntil = System.currentTimeMillis() + 500
-                listState.scrollToItem(0)
-                pagerState.scrollToPage(0)
+                // list 复位放独立子协程：侧滑翻页模式下 LazyColumn 未挂载，scrollToItem 会一直等待
+                // 首次布局；绝不能让它挡住后面的 Pager 复位。
+                launch { listState.scrollToItem(0) }
+                if (pageMode) {
+                    pagerState.scrollToPage(0)
+                }
             }
 
             // 模式切换不丢进度：滚动模式下持续记录进度比例（不参与组合读取，故不会引起重组），

@@ -44,6 +44,9 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.hoshino.wenku8reader.R
 import com.hoshino.wenku8reader.ui.AppViewModelProvider
 import com.hoshino.wenku8reader.ui.common.saveFileToUri
+import com.hoshino.wenku8reader.ui.easter.EasterEggDialogHost
+import com.hoshino.wenku8reader.ui.easter.easterEggClick
+import com.hoshino.wenku8reader.ui.easter.rememberEasterEggState
 import com.hoshino.wenku8reader.ui.navigation.PadListContentWidth
 import com.hoshino.wenku8reader.ui.settings.SettingsViewModel
 import kotlinx.coroutines.Dispatchers
@@ -94,6 +97,7 @@ fun MiuixAboutPage(
             context.packageManager.getPackageInfo(context.packageName, 0).versionName
         }.getOrNull() ?: "1.0.0"
     }
+    val easterEgg = rememberEasterEggState()
     val repoUrl = stringResource(R.string.about_repo_url)
     val qqGroupUrl = stringResource(R.string.about_qq_group_url)
     val supportUrl = stringResource(R.string.about_support_url)
@@ -161,6 +165,7 @@ fun MiuixAboutPage(
                         text = stringResource(R.string.about_version, version),
                         style = MiuixTheme.textStyles.footnote1,
                         color = MiuixTheme.colorScheme.onSurfaceSecondary,
+                        modifier = Modifier.easterEggClick(easterEgg),
                     )
                 }
             }
@@ -225,4 +230,5 @@ fun MiuixAboutPage(
             Spacer(Modifier.height(24.dp + LocalFloatingBarInset.current))
         }
     }
+    EasterEggDialogHost(easterEgg, miuix = true)
 }

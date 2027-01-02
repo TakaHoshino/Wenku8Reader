@@ -59,6 +59,9 @@ import com.hoshino.wenku8reader.ui.components.ExpressiveLargeTopAppBar
 import com.hoshino.wenku8reader.ui.components.SegmentedColumn
 import com.hoshino.wenku8reader.ui.components.SegmentedListItem
 import com.hoshino.wenku8reader.ui.components.TonalCard
+import com.hoshino.wenku8reader.ui.easter.EasterEggDialogHost
+import com.hoshino.wenku8reader.ui.easter.easterEggClick
+import com.hoshino.wenku8reader.ui.easter.rememberEasterEggState
 import com.hoshino.wenku8reader.ui.settings.SettingsViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -105,6 +108,7 @@ fun AboutScreen(
             context.packageManager.getPackageInfo(context.packageName, 0).versionName
         }.getOrNull() ?: "1.0.0"
     }
+    val easterEgg = rememberEasterEggState()
     val repoUrl = stringResource(R.string.about_repo_url)
     val qqGroupUrl = stringResource(R.string.about_qq_group_url)
     val supportUrl = stringResource(R.string.about_support_url)
@@ -189,6 +193,7 @@ fun AboutScreen(
                         stringResource(R.string.about_version, version),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.easterEggClick(easterEgg),
                     )
                 }
             }
@@ -287,4 +292,5 @@ fun AboutScreen(
             Spacer(Modifier.height(24.dp))
         }
     }
+    EasterEggDialogHost(easterEgg, miuix = false)
 }

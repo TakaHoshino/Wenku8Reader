@@ -3,6 +3,7 @@ package com.hoshino.wenku8reader.ui.miuix
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
+import android.widget.Toast
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -203,6 +204,11 @@ fun MiuixUpdatePage(
         }.getOrNull()
     }
     val updateCenter = remember(context) { context.appContainer.updateCenter }
+    LaunchedEffect(Unit) {
+        updateCenter.notices.collect { msg ->
+            Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+        }
+    }
     val channelOptions = listOf(
         "stable" to R.string.settings_update_channel_stable,
         "beta" to R.string.settings_update_channel_beta,
