@@ -2,13 +2,19 @@ package com.hoshino.wenku8reader.ui.common
 
 import android.content.Context
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -17,6 +23,7 @@ import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.hoshino.wenku8reader.data.Wenku8Hosts
+import com.hoshino.wenku8reader.ui.components.shimmer
 
 /**
  * 封面图片请求（非 Composable 版本，供列表预取等场景复用）。
@@ -69,9 +76,12 @@ fun rememberCoverRequest(
 }
 
 /**
- * 带 LNR 风格占位背景的封面图：加载中/失败时显示 `surfaceContainerHighest` 底色，
- * 视觉稳定、无弹出感。使用普通 [AsyncImage]（不用 SubcomposeAsyncImage），
- * 避免子组合开销影响列表滚动性能。
+ * 带占位与加载动效的封面图：
+ * - 加载中：`surfaceContainerHighest` 底色 + 骨架屏闪光扫过（[shimmer]），与全应用骨架屏同一节奏；
+ * - 加载成功：淡入封面，占位消失（不额外做 crossfade 时直接呈现，避免滚动掉帧）；
+ * - 加载失败 / 无封面地址：保留静态底色，不再闪光。
+ *
+ * 使用普通 [AsyncImage]（不用 SubcomposeAsyncImage），避免子组合开销影响列表滚动性能。
  */
 @Composable
 fun CoverImage(
@@ -83,13 +93,27 @@ fun CoverImage(
     crossfade: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
-    AsyncImage(
-        model = rememberCoverRequest(url, width, height, crossfade),
-        contentDescription = contentDescription,
+    val shape = RoundedCornerShape(cornerRadius)
+    // 只在「有地址且尚未加载出结果」时闪光；失败后保留静态底色，避免一直闪
+    var loading by remember(url) { mutableStateOf(!url.isNullOrBlank()) }
+    Box(
         modifier = modifier
             .size(width, height)
-            .clip(RoundedCornerShape(cornerRadius))
+            .clip(shape)
             .background(MaterialTheme.colorScheme.surfaceContainerHighest),
-        contentScale = ContentScale.Crop,
-    )
+    ) {
+        AsyncImage(
+            model = rememberCoverRequest(url, width, height, crossfade),
+            contentDescription = contentDescription,
+            modifier = Modifier.fillMaxSize(),
+            contentScale = ContentScale.Crop,
+            onLoading = { loading = true },
+            onSuccess = { loading = false },
+            onError = { loading = false },
+        )
+        if (loading) {
+            // 外层 Box 已按封面圆角裁剪，这里铺满即可（RectangleShape 不再重复裁剪）
+            Box(Modifier.matchParentSize().shimmer(RectangleShape))
+        }
+    }
 }

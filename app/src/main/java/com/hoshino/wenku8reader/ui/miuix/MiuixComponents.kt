@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.res.stringResource
 import com.hoshino.wenku8reader.R
 import com.hoshino.wenku8reader.ui.common.CoverImage
+import com.hoshino.wenku8reader.ui.components.SkeletonHost
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
@@ -507,6 +508,19 @@ fun MiuixCoverRow(
 fun MiuixLoading(modifier: Modifier = Modifier) {
     Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         CircularProgressIndicator(progress = null)
+    }
+}
+
+/**
+ * MIUIX 纵向书籍卡片列表骨架：搜索中 / 标签书单 / 作者作品 / 书架更新通知共用。
+ * 复用 [MiuixBookListCardPlaceholder]（自带 16dp 横向外边距），与真实列表对齐；占位块带闪光动效。
+ */
+@Composable
+fun MiuixBookListSkeleton(modifier: Modifier = Modifier, count: Int = 5) {
+    SkeletonHost {
+        Column(modifier) {
+            repeat(count) { MiuixBookListCardPlaceholder() }
+        }
     }
 }
 

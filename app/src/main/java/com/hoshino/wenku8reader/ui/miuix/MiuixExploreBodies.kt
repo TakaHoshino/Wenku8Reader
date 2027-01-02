@@ -43,6 +43,8 @@ import com.hoshino.wenku8reader.R
 import com.hoshino.wenku8reader.data.HomeSection
 import com.hoshino.wenku8reader.ui.common.CoverImage
 import com.hoshino.wenku8reader.ui.common.coverImageRequest
+import com.hoshino.wenku8reader.ui.components.SkeletonBlock
+import com.hoshino.wenku8reader.ui.components.SkeletonHost
 import com.hoshino.wenku8reader.ui.explore.ExploreUiState
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
@@ -94,7 +96,7 @@ internal fun MiuixHomeBody(
     }
 
     when {
-        ui.homeLoading && ui.sections.isEmpty() -> MiuixLoading(Modifier.fillMaxSize())
+        ui.homeLoading && ui.sections.isEmpty() -> MiuixHomeSkeleton()
 
         ui.homeError != null && ui.sections.isEmpty() -> MiuixEmptyState(
             title = stringResource(
@@ -237,7 +239,7 @@ internal fun MiuixTagsBody(
     onRetryTags: () -> Unit,
 ) {
     when {
-        ui.tagsLoading && ui.tags.isEmpty() -> MiuixLoading(Modifier.fillMaxSize())
+        ui.tagsLoading && ui.tags.isEmpty() -> MiuixTagsSkeleton()
 
         ui.tagsError != null -> MiuixEmptyState(
             title = ui.tagsError.asString(LocalContext.current),
@@ -257,22 +259,24 @@ internal fun MiuixTagsBody(
         else -> {
             val listState = rememberLazyListState()
             Box(Modifier.fillMaxSize()) {
-                LazyColumn(Modifier.fillMaxSize(), state = listState) {
-                    items(ui.tags, key = { "tag_$it" }) { tag ->
-                        MiuixTagRow(
-                            tag = tag,
-                            books = ui.tagBooks[tag].orEmpty(),
-                            loading = tag in ui.loadingTags,
-                            failed = tag in ui.tagPreviewErrors,
-                            generation = ui.tagsGeneration,
-                            onLoadTagPreview = onLoadTagPreview,
-                            onRetryPreview = { onRetryTagPreview(tag) },
-                            onOpenBook = onOpenBook,
-                            onOpenTag = onOpenTag,
-                        )
-                    }
-                    item(key = "tail") {
-                        Spacer(Modifier.height(24.dp + LocalFloatingBarInset.current))
+                SkeletonHost(enabled = ui.loadingTags.isNotEmpty()) {
+                    LazyColumn(Modifier.fillMaxSize(), state = listState) {
+                        items(ui.tags, key = { "tag_$it" }) { tag ->
+                            MiuixTagRow(
+                                tag = tag,
+                                books = ui.tagBooks[tag].orEmpty(),
+                                loading = tag in ui.loadingTags,
+                                failed = tag in ui.tagPreviewErrors,
+                                generation = ui.tagsGeneration,
+                                onLoadTagPreview = onLoadTagPreview,
+                                onRetryPreview = { onRetryTagPreview(tag) },
+                                onOpenBook = onOpenBook,
+                                onOpenTag = onOpenTag,
+                            )
+                        }
+                        item(key = "tail") {
+                            Spacer(Modifier.height(24.dp + LocalFloatingBarInset.current))
+                        }
                     }
                 }
                 VerticalScrollBar(
@@ -355,7 +359,7 @@ internal fun MiuixTagRow(
     }
 }
 
-/** 预览加载中的占位：尺寸与 [MiuixCoverCard] 一致，避免加载完成后布局跳动。 */
+/** 预览加载中的占位：尺寸与 [MiuixCoverCard] 一致（封面 + 两行书名），占位块带闪光动效。 */
 @Composable
 internal fun MiuixCoverPlaceholderRow() {
     Row(
@@ -363,15 +367,65 @@ internal fun MiuixCoverPlaceholderRow() {
             .fillMaxWidth()
             .padding(horizontal = 16.dp),
     ) {
-        repeat(4) {
-            Box(
-                Modifier
-                    .padding(4.dp)
-                    .width(104.dp)
-                    .height(146.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(MiuixTheme.colorScheme.surfaceContainerHighest),
+        repeat(6) { MiuixCoverPlaceholder() }
+    }
+}
+
+/** 单张封面卡片占位（封面 + 两行书名），[MiuixHomeSkeleton] 与标签预览行共用。 */
+@Composable
+private fun MiuixCoverPlaceholder() {
+    Column(
+        Modifier.width(112.dp).padding(4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        SkeletonBlock(height = 146.dp, width = 104.dp, shape = RoundedCornerShape(12.dp))
+        Spacer(Modifier.height(8.dp))
+        SkeletonBlock(height = 11.dp, width = 84.dp)
+        Spacer(Modifier.height(5.dp))
+        SkeletonBlock(height = 11.dp, width = 58.dp)
+    }
+}
+
+/** 推荐页首屏骨架：与真实布局同构（「今日书库」标题 + 分类标题 + 横向封面行）。 */
+@Composable
+private fun MiuixHomeSkeleton() {
+    SkeletonHost {
+        Column(Modifier.fillMaxSize()) {
+            SkeletonBlock(
+                height = 22.dp,
+                width = 96.dp,
+                modifier = Modifier.padding(start = 16.dp, top = 10.dp, bottom = 6.dp),
             )
+            repeat(3) {
+                Column(Modifier.fillMaxWidth()) {
+                    SkeletonBlock(
+                        height = 18.dp,
+                        width = 60.dp,
+                        modifier = Modifier.padding(start = 16.dp, top = 14.dp, bottom = 6.dp),
+                    )
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+                        // Pad 宽屏可同时显示 6 张封面：骨架多铺几张，超出的在窄屏上被屏幕边界裁掉
+                        repeat(6) { MiuixCoverPlaceholder() }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** 标签清单加载中的骨架：分类标题 + 一排封面占位，重复若干行铺满首屏。 */
+@Composable
+private fun MiuixTagsSkeleton() {
+    SkeletonHost {
+        Column(Modifier.fillMaxSize()) {
+            repeat(3) {
+                SkeletonBlock(
+                    height = 18.dp,
+                    width = 64.dp,
+                    modifier = Modifier.padding(start = 16.dp, top = 12.dp, bottom = 6.dp),
+                )
+                MiuixCoverPlaceholderRow()
+            }
         }
     }
 }
@@ -384,7 +438,8 @@ internal fun MiuixCoverPlaceholderRow() {
 @Composable
 internal fun MiuixSearchBody(ui: ExploreUiState, onOpenBook: (Int) -> Unit) {
     when {
-        ui.searching -> MiuixLoading(Modifier.fillMaxSize())
+        // 搜索中：铺「书籍卡片」骨架，结果回来后逐张落位
+        ui.searching -> MiuixBookListSkeleton(Modifier.fillMaxSize(), count = 4)
 
         ui.searchError != null -> Text(
             text = ui.searchError.asString(LocalContext.current),

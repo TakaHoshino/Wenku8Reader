@@ -45,14 +45,14 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.hoshino.wenku8reader.R
 import com.hoshino.wenku8reader.ui.components.BookListCard
+import com.hoshino.wenku8reader.ui.components.BookListSkeleton
 import com.hoshino.wenku8reader.ui.components.ExpressiveEmptyState
-import com.hoshino.wenku8reader.ui.components.ExpressiveLoadingIndicator
 import com.hoshino.wenku8reader.ui.components.ExpressiveScaffold
 import com.hoshino.wenku8reader.ui.components.ExpressiveTopAppBar
 import com.hoshino.wenku8reader.ui.miuix.MiuixBookListCard
+import com.hoshino.wenku8reader.ui.miuix.MiuixBookListSkeleton
 import com.hoshino.wenku8reader.ui.miuix.MiuixEmptyState
 import com.hoshino.wenku8reader.ui.miuix.MiuixIconButton
-import com.hoshino.wenku8reader.ui.miuix.MiuixLoading
 import com.hoshino.wenku8reader.ui.miuix.MiuixSubPage
 import com.hoshino.wenku8reader.ui.theme.isMiuixStyle
 import top.yukonga.miuix.kmp.basic.Text as MiuixText
@@ -236,9 +236,8 @@ private fun UpdatesList(
     val emptyIcon = Icons.AutoMirrored.Filled.MenuBook
     when {
         ui.checking && ui.entries.isEmpty() ->
-            if (isMiuixStyle()) MiuixLoading(modifier) else Box(modifier, contentAlignment = Alignment.Center) {
-                ExpressiveLoadingIndicator()
-            }
+            if (isMiuixStyle()) MiuixBookListSkeleton(modifier, count = 3)
+            else BookListSkeleton(modifier, count = 3)
 
         ui.bookCount == 0 -> UpdatesEmpty(
             title = stringResource(R.string.shelf_updates_empty_shelf),

@@ -151,7 +151,7 @@ fun BookListCard(
     }
 }
 
-/** 标签预览加载中的卡片占位，尺寸与 [BookListCard] 对齐，加载完成后不跳动。 */
+/** 标签预览加载中的卡片占位，尺寸与 [BookListCard] 对齐，加载完成后不跳动；占位块带闪光动效。 */
 @Composable
 fun BookListCardPlaceholder(modifier: Modifier = Modifier) {
     TonalCard(
@@ -168,8 +168,7 @@ fun BookListCardPlaceholder(modifier: Modifier = Modifier) {
             Box(
                 Modifier
                     .size(width = 96.dp, height = 144.dp)
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(MaterialTheme.colorScheme.surfaceContainerHighest),
+                    .shimmer(RoundedCornerShape(8.dp)),
             )
             Spacer(Modifier.width(14.dp))
             Column(
@@ -182,29 +181,25 @@ fun BookListCardPlaceholder(modifier: Modifier = Modifier) {
                     Modifier
                         .fillMaxWidth(0.72f)
                         .height(18.dp)
-                        .clip(RoundedCornerShape(6.dp))
-                        .background(MaterialTheme.colorScheme.surfaceContainerHighest),
+                        .shimmer(),
                 )
                 Box(
                     Modifier
                         .fillMaxWidth(0.42f)
                         .height(13.dp)
-                        .clip(RoundedCornerShape(6.dp))
-                        .background(MaterialTheme.colorScheme.surfaceContainerHighest),
+                        .shimmer(),
                 )
                 Box(
                     Modifier
                         .fillMaxWidth(0.88f)
                         .height(13.dp)
-                        .clip(RoundedCornerShape(6.dp))
-                        .background(MaterialTheme.colorScheme.surfaceContainerHighest),
+                        .shimmer(),
                 )
                 Box(
                     Modifier
                         .fillMaxWidth()
                         .height(30.dp)
-                        .clip(RoundedCornerShape(6.dp))
-                        .background(MaterialTheme.colorScheme.surfaceContainerHighest),
+                        .shimmer(),
                 )
             }
         }

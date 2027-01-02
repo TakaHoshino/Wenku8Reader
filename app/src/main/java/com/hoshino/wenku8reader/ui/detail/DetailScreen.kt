@@ -28,6 +28,7 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -37,7 +38,6 @@ import androidx.compose.material.icons.filled.StarBorder
 import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
@@ -72,6 +72,8 @@ import com.hoshino.wenku8reader.ui.common.CoverImage
 import com.hoshino.wenku8reader.ui.components.ActiveProgressBar
 import com.hoshino.wenku8reader.ui.components.ExpressiveLargeTopAppBar
 import com.hoshino.wenku8reader.ui.components.ExpressiveScaffold
+import com.hoshino.wenku8reader.ui.components.SkeletonBlock
+import com.hoshino.wenku8reader.ui.components.SkeletonHost
 import com.hoshino.wenku8reader.ui.components.StatusTag
 import com.hoshino.wenku8reader.ui.components.TonalCard
 import com.hoshino.wenku8reader.ui.components.rememberExpressiveScrollBehavior
@@ -166,12 +168,11 @@ fun DetailScreen(
         contentWindowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
     ) { inner ->
         when {
-            ui.loading && info == null -> Box(
+            ui.loading && info == null -> DetailSkeleton(
                 Modifier
                     .fillMaxSize()
                     .padding(inner),
-                contentAlignment = Alignment.Center,
-            ) { CircularProgressIndicator() }
+            )
 
             info == null -> Box(
                 Modifier
@@ -450,6 +451,144 @@ fun DetailScreen(
                 vm.applyFavorite(result.shelves, result.siteShelf)
             },
         )
+    }
+}
+
+/**
+ * 详情页骨架：封面信息卡 + 主/次按钮 + 简介卡 + 下载卡，宽屏按详情页同样的 1.15 : 0.85 双列排布。
+ * 尺寸与真实详情页一致（封面 120×170、主按钮 56dp 等），加载完成后内容在原位出现、不跳动。
+ */
+@Composable
+private fun DetailSkeleton(modifier: Modifier = Modifier) {
+    SkeletonHost {
+        BoxWithConstraints(
+            modifier = modifier
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp),
+        ) {
+            if (maxWidth >= DetailWideBreakpoint) {
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                    verticalAlignment = Alignment.Top,
+                ) {
+                    Column(
+                        Modifier.weight(1.15f),
+                        verticalArrangement = Arrangement.spacedBy(13.dp),
+                    ) {
+                        DetailInfoCardSkeleton()
+                        DetailActionButtonsSkeleton()
+                    }
+                    Column(
+                        Modifier.weight(0.85f),
+                        verticalArrangement = Arrangement.spacedBy(13.dp),
+                    ) {
+                        DetailDescriptionSkeleton()
+                        DetailDownloadCardSkeleton()
+                    }
+                }
+            } else {
+                Column(
+                    Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(13.dp),
+                ) {
+                    DetailInfoCardSkeleton()
+                    DetailActionButtonsSkeleton()
+                    DetailDownloadCardSkeleton()
+                    DetailDescriptionSkeleton()
+                }
+            }
+        }
+    }
+}
+
+/** 骨架公共件：信息卡（封面 + 书名 / 作者 / 三行信息 + 标签）。 */
+@Composable
+private fun DetailInfoCardSkeleton() {
+    TonalCard {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .padding(14.dp),
+        ) {
+            SkeletonBlock(height = 170.dp, width = 120.dp, shape = RoundedCornerShape(12.dp))
+            Spacer(Modifier.width(16.dp))
+            Column(Modifier.weight(1f)) {
+                SkeletonBlock(height = 22.dp, modifier = Modifier.fillMaxWidth(0.75f))
+                Spacer(Modifier.height(10.dp))
+                SkeletonBlock(height = 14.dp, modifier = Modifier.fillMaxWidth(0.45f))
+                Spacer(Modifier.height(10.dp))
+                SkeletonBlock(height = 13.dp, width = 110.dp)
+                Spacer(Modifier.height(8.dp))
+                SkeletonBlock(height = 13.dp, width = 90.dp)
+                Spacer(Modifier.height(8.dp))
+                SkeletonBlock(height = 13.dp, width = 100.dp)
+            }
+        }
+        Row(
+            Modifier.padding(start = 14.dp, end = 14.dp, bottom = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            repeat(4) { SkeletonBlock(height = 24.dp, width = 48.dp) }
+        }
+    }
+}
+
+/** 骨架公共件：主按钮（56dp 胶囊）+ 次按钮。 */
+@Composable
+private fun DetailActionButtonsSkeleton() {
+    Column(verticalArrangement = Arrangement.spacedBy(13.dp)) {
+        SkeletonBlock(
+            height = 56.dp,
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(percent = 50),
+        )
+        SkeletonBlock(
+            height = 40.dp,
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(percent = 50),
+        )
+    }
+}
+
+/** 骨架公共件：简介卡（标题 + 多行文本）。 */
+@Composable
+private fun DetailDescriptionSkeleton() {
+    TonalCard {
+        Column(Modifier.padding(14.dp)) {
+            SkeletonBlock(height = 16.dp, width = 64.dp)
+            Spacer(Modifier.height(12.dp))
+            repeat(4) { i ->
+                SkeletonBlock(
+                    height = 13.dp,
+                    modifier = Modifier.fillMaxWidth(if (i == 3) 0.55f else 1f),
+                )
+                if (i < 3) Spacer(Modifier.height(8.dp))
+            }
+        }
+    }
+}
+
+/** 骨架公共件：离线下载卡（标题 + 两个并排按钮）。 */
+@Composable
+private fun DetailDownloadCardSkeleton() {
+    TonalCard {
+        Column(Modifier.padding(14.dp)) {
+            SkeletonBlock(height = 16.dp, width = 88.dp)
+            Spacer(Modifier.height(12.dp))
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                repeat(2) {
+                    SkeletonBlock(
+                        height = 40.dp,
+                        modifier = Modifier.weight(1f),
+                        shape = RoundedCornerShape(percent = 50),
+                    )
+                }
+            }
+        }
     }
 }
 

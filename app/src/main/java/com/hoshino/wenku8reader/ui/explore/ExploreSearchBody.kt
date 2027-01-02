@@ -1,6 +1,5 @@
 package com.hoshino.wenku8reader.ui.explore
 
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
@@ -13,15 +12,14 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.hoshino.wenku8reader.R
 import com.hoshino.wenku8reader.ui.components.BookListCard
+import com.hoshino.wenku8reader.ui.components.BookListSkeleton
 import com.hoshino.wenku8reader.ui.components.ExpressiveEmptyState
-import com.hoshino.wenku8reader.ui.components.ExpressiveLoadingIndicator
 
 /** 独立搜索页正文：结果统一使用纵向书籍大卡片。 */
 @Composable
@@ -32,10 +30,8 @@ internal fun SearchBody(
 ) {
     val context = LocalContext.current
     when {
-        ui.searching -> Box(
-            modifier.fillMaxSize(),
-            contentAlignment = Alignment.Center,
-        ) { ExpressiveLoadingIndicator() }
+        // 搜索中：直接铺「书籍卡片」骨架（而不是转圈），结果回来后一张张落位
+        ui.searching -> BookListSkeleton(modifier.fillMaxSize(), count = 4)
 
         ui.searchError != null -> Text(
             ui.searchError.asString(context),

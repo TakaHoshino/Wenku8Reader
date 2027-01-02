@@ -38,6 +38,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.hoshino.wenku8reader.R
 import com.hoshino.wenku8reader.ui.AppViewModelProvider
 import com.hoshino.wenku8reader.ui.components.BookListCard
+import com.hoshino.wenku8reader.ui.components.BookListSkeleton
 import com.hoshino.wenku8reader.ui.components.ExpressiveEmptyState
 import com.hoshino.wenku8reader.ui.components.ExpressiveLargeTopAppBar
 import com.hoshino.wenku8reader.ui.components.ExpressiveLoadingIndicator
@@ -78,12 +79,11 @@ fun TagBooksScreen(
         ),
     ) { inner ->
         when {
-            ui.loading -> Box(
+            ui.loading -> BookListSkeleton(
                 Modifier
                     .fillMaxSize()
                     .padding(inner),
-                contentAlignment = Alignment.Center,
-            ) { ExpressiveLoadingIndicator() }
+            )
 
             ui.error != null && ui.books.isEmpty() -> ExpressiveEmptyState(
                 title = ui.error?.asString(LocalContext.current) ?: "",

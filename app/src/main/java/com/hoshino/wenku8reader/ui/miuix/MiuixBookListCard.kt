@@ -30,6 +30,7 @@ import com.hoshino.wenku8reader.data.BookListInfo
 import com.hoshino.wenku8reader.data.formatBookDate
 import com.hoshino.wenku8reader.data.formatBookWordCount
 import com.hoshino.wenku8reader.ui.common.CoverImage
+import com.hoshino.wenku8reader.ui.components.shimmer
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Icon
@@ -160,7 +161,7 @@ fun MiuixBookListCard(
     }
 }
 
-/** MIUIX 版标签预览卡片占位。 */
+/** MIUIX 版标签预览卡片占位：尺寸与 [MiuixBookListCard] 对齐，占位块带闪光动效。 */
 @Composable
 fun MiuixBookListCardPlaceholder(modifier: Modifier = Modifier) {
     Card(
@@ -178,8 +179,7 @@ fun MiuixBookListCardPlaceholder(modifier: Modifier = Modifier) {
             Box(
                 Modifier
                     .size(width = 96.dp, height = 144.dp)
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(MiuixTheme.colorScheme.surfaceContainerHighest),
+                    .shimmer(RoundedCornerShape(8.dp)),
             )
             Spacer(Modifier.width(14.dp))
             Column(
@@ -192,29 +192,25 @@ fun MiuixBookListCardPlaceholder(modifier: Modifier = Modifier) {
                     Modifier
                         .fillMaxWidth(0.72f)
                         .height(18.dp)
-                        .clip(RoundedCornerShape(6.dp))
-                        .background(MiuixTheme.colorScheme.surfaceContainerHighest),
+                        .shimmer(),
                 )
                 Box(
                     Modifier
                         .fillMaxWidth(0.42f)
                         .height(13.dp)
-                        .clip(RoundedCornerShape(6.dp))
-                        .background(MiuixTheme.colorScheme.surfaceContainerHighest),
+                        .shimmer(),
                 )
                 Box(
                     Modifier
                         .fillMaxWidth(0.88f)
                         .height(13.dp)
-                        .clip(RoundedCornerShape(6.dp))
-                        .background(MiuixTheme.colorScheme.surfaceContainerHighest),
+                        .shimmer(),
                 )
                 Box(
                     Modifier
                         .fillMaxWidth()
                         .height(30.dp)
-                        .clip(RoundedCornerShape(6.dp))
-                        .background(MiuixTheme.colorScheme.surfaceContainerHighest),
+                        .shimmer(),
                 )
             }
         }

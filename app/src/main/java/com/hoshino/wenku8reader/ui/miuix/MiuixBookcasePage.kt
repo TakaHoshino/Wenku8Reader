@@ -30,6 +30,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Sort
 import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.automirrored.filled.LibraryBooks
+import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.MoreVert
@@ -131,11 +132,16 @@ fun MiuixBookcasePage(
     MiuixPage(
         title = stringResource(R.string.bookcase_title),
         actions = {
-            // 顶栏只留高频「刷新」，备份/书架管理/统计/下载收进右上角 ⋮（HyperOS 顶栏一般不超过 2~3 个图标）
+            // 顶栏留高频项：刷新 / 统计 / ⋮（HyperOS 顶栏一般不超过 2~3 个图标）
             MiuixIconButton(
                 icon = Icons.Filled.Refresh,
                 contentDescription = stringResource(R.string.action_refresh),
                 onClick = { vm.load() },
+            )
+            MiuixIconButton(
+                icon = Icons.Filled.BarChart,
+                contentDescription = stringResource(R.string.action_stats),
+                onClick = onOpenStats,
             )
             var showMoreMenu by remember { mutableStateOf(false) }
             Box {
@@ -168,13 +174,6 @@ fun MiuixBookcasePage(
                             )
                         }
                         BasicComponent(
-                            title = stringResource(R.string.action_stats),
-                            onClick = {
-                                showMoreMenu = false
-                                onOpenStats()
-                            },
-                        )
-                        BasicComponent(
                             title = stringResource(R.string.action_downloads),
                             onClick = {
                                 showMoreMenu = false
@@ -187,7 +186,7 @@ fun MiuixBookcasePage(
         },
     ) { inner ->
         when {
-            ui.isLoading && ui.entries.isEmpty() -> MiuixLoading(
+            ui.isLoading && ui.entries.isEmpty() -> MiuixBookListSkeleton(
                 Modifier
                     .fillMaxSize()
                     .padding(inner),
@@ -346,6 +345,41 @@ fun MiuixBookcasePage(
                     )
                 }
             }
+        }
+    }
+
+    pendingImportText?.let { text ->
+        WindowDialog(
+            show = true,
+            title = stringResource(R.string.bookcase_import_confirm_title),
+            summary = stringResource(R.string.bookcase_import_confirm_message),
+            onDismissRequest = { pendingImportText = null },
+        ) {
+            MiuixDialogButtons(
+                confirmText = stringResource(R.string.action_confirm),
+                dismissText = stringResource(R.string.action_cancel),
+                onConfirm = {
+                    pendingImportText = null
+                    scope.launch {
+                        val result = vm.importShelfConfig(text)
+                        Toast.makeText(
+                            context,
+                            if (result == null) {
+                                context.getString(R.string.bookcase_import_invalid)
+                            } else {
+                                context.getString(
+                                    R.string.bookcase_import_success,
+                                    result.shelvesAdded,
+                                    result.booksAdded,
+                                    result.booksMerged,
+                                )
+                            },
+                            Toast.LENGTH_LONG,
+                        ).show()
+                    }
+                },
+                onDismiss = { pendingImportText = null },
+            )
         }
     }
 

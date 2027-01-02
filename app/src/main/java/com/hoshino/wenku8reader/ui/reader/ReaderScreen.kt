@@ -26,6 +26,7 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -69,6 +70,8 @@ import com.hoshino.wenku8reader.data.local.ReaderSettingsState
 import com.hoshino.wenku8reader.data.local.isDarkTheme
 import com.hoshino.wenku8reader.ui.AppViewModelProvider
 import com.hoshino.wenku8reader.ui.common.fontFamilyFor
+import com.hoshino.wenku8reader.ui.components.SkeletonHost
+import com.hoshino.wenku8reader.ui.components.shimmer
 import com.hoshino.wenku8reader.ui.miuix.MiuixChapterSheet
 import com.hoshino.wenku8reader.ui.miuix.MiuixReaderSettingsSheet
 import com.hoshino.wenku8reader.ui.navigation.readerColumnCount
@@ -462,8 +465,12 @@ fun ReaderScreen(
                     },
             ) {
                 when {
-                    ui.chapterLoading && chapter == null ->
-                        CircularProgressIndicator(Modifier.align(Alignment.Center))
+                    ui.chapterLoading && chapter == null -> ReaderTextSkeleton(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(contentPadding),
+                        textColor = textColor,
+                    )
 
                     loadError != null && chapter == null ->
                         Column(
@@ -566,7 +573,12 @@ fun ReaderScreen(
                         }
                     }
 
-                    ui.tocLoading -> CircularProgressIndicator(Modifier.align(Alignment.Center))
+                    ui.tocLoading -> ReaderTextSkeleton(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(contentPadding),
+                        textColor = textColor,
+                    )
 
                     else -> Text(
                         stringResource(R.string.reader_toc_empty),
@@ -725,6 +737,48 @@ fun ReaderScreen(
 // ------------------------------------------------------------------ //
 // helpers
 // ------------------------------------------------------------------ //
+
+/**
+ * 正文加载占位：模拟「章节标题 + 多行正文」的骨架，按阅读器当前文字色（[textColor]）取低透明度，
+ * 因此浅色纸、深色纸、自定义背景色下都不会突兀；占位块带骨架屏闪光动效。
+ */
+@Composable
+private fun ReaderTextSkeleton(
+    textColor: Color,
+    modifier: Modifier = Modifier,
+) {
+    val base = textColor.copy(alpha = 0.09f)
+    val highlight = textColor.copy(alpha = 0.20f)
+    SkeletonHost {
+        Column(
+            modifier = modifier.padding(top = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            // 章节标题占位（稍高稍宽）
+            Box(
+                Modifier
+                    .fillMaxWidth(0.46f)
+                    .height(22.dp)
+                    .shimmer(RoundedCornerShape(6.dp), baseColor = base, highlightColor = highlight),
+            )
+            Spacer(Modifier.height(2.dp))
+            // 正文段落占位：行宽交替（满行 / 略短 / 句尾缩进），贴近真实排版节奏
+            repeat(14) { i ->
+                val fraction = when (i % 5) {
+                    4 -> 0.58f
+                    1 -> 0.93f
+                    else -> 1f
+                }
+                Box(
+                    Modifier
+                        .fillMaxWidth(fraction)
+                        .height(15.dp)
+                        .shimmer(RoundedCornerShape(5.dp), baseColor = base, highlightColor = highlight),
+                )
+            }
+        }
+    }
+}
 
 /** 从 Compose 的 Context 链上找到宿主 Activity（沉浸式系统栏控制需要窗口）。 */
 private tailrec fun Context.findActivity(): Activity? = when (this) {

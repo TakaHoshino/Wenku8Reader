@@ -27,6 +27,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.automirrored.filled.Sort
 import androidx.compose.material.icons.automirrored.filled.LibraryBooks
+import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Download
 import com.hoshino.wenku8reader.ui.components.rememberExpressiveScrollBehavior
@@ -76,7 +77,7 @@ import com.hoshino.wenku8reader.ui.common.readTextFromUri
 import com.hoshino.wenku8reader.ui.common.saveTextToUri
 import com.hoshino.wenku8reader.ui.components.BookListCard
 import com.hoshino.wenku8reader.ui.components.ExpressiveEmptyState
-import com.hoshino.wenku8reader.ui.components.ExpressiveLoadingIndicator
+import com.hoshino.wenku8reader.ui.components.BookListSkeleton
 import com.hoshino.wenku8reader.ui.components.ExpressiveScaffold
 import com.hoshino.wenku8reader.ui.components.ExpressiveTopAppBar
 import com.hoshino.wenku8reader.ui.shelf.ShelfPickerDialog
@@ -150,9 +151,12 @@ fun BookcasePage(
                 title = stringResource(R.string.bookcase_title),
                 scrollBehavior = bookcaseScrollBehavior,
                 actions = {
-                    // MD3 书架顶栏同步收纳：保留高频「刷新」，其余进 ⋮ 菜单（LargeFlexible 顶栏留给标题空间）
+                    // 顶栏同步收纳：高频「刷新」+「阅读统计」独立入口，其余进 ⋮ 菜单
                     IconButton(onClick = { vm.load() }) {
                         Icon(Icons.Filled.Refresh, contentDescription = stringResource(R.string.action_refresh))
+                    }
+                    IconButton(onClick = onOpenStats) {
+                        Icon(Icons.Filled.BarChart, contentDescription = stringResource(R.string.action_stats))
                     }
                     var moreMenu by remember { mutableStateOf(false) }
                     Box {
@@ -177,13 +181,6 @@ fun BookcasePage(
                                 )
                             }
                             DropdownMenuItem(
-                                text = { Text(stringResource(R.string.action_stats)) },
-                                onClick = {
-                                    moreMenu = false
-                                    onOpenStats()
-                                },
-                            )
-                            DropdownMenuItem(
                                 text = { Text(stringResource(R.string.action_downloads)) },
                                 onClick = {
                                     moreMenu = false
@@ -199,10 +196,11 @@ fun BookcasePage(
         contentWindowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
     ) { inner ->
         when {
-            ui.isLoading && ui.entries.isEmpty() ->
-                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    ExpressiveLoadingIndicator()
-                }
+            ui.isLoading && ui.entries.isEmpty() -> BookListSkeleton(
+                Modifier
+                    .fillMaxSize()
+                    .padding(inner),
+            )
 
             ui.error != null && ui.entries.isEmpty() -> ExpressiveEmptyState(
                 title = ui.error?.asString(LocalContext.current) ?: "",

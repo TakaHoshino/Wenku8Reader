@@ -60,7 +60,7 @@ fun MiuixAuthorBooksPage(
         onBack = onBack,
     ) { inner ->
         when {
-            ui.loading -> MiuixLoading(Modifier.fillMaxSize().padding(inner))
+            ui.loading -> MiuixBookListSkeleton(Modifier.fillMaxSize().padding(inner))
 
             ui.books.isEmpty() -> MiuixEmptyState(
                 title = ui.error?.asString(LocalContext.current)
@@ -98,7 +98,7 @@ fun MiuixTagBooksPage(
 
     MiuixSubPage(title = vm.tag, onBack = onBack) { inner ->
         when {
-            ui.loading -> MiuixLoading(Modifier.fillMaxSize().padding(inner))
+            ui.loading -> MiuixBookListSkeleton(Modifier.fillMaxSize().padding(inner))
 
             ui.error != null && ui.books.isEmpty() -> MiuixEmptyState(
                 title = ui.error?.asString(LocalContext.current) ?: "",

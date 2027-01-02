@@ -2,7 +2,6 @@ package com.hoshino.wenku8reader.ui.explore
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -40,7 +39,8 @@ import com.hoshino.wenku8reader.R
 import com.hoshino.wenku8reader.data.HomeSection
 import com.hoshino.wenku8reader.ui.common.coverImageRequest
 import com.hoshino.wenku8reader.ui.components.ExpressiveEmptyState
-import com.hoshino.wenku8reader.ui.components.ExpressiveLoadingIndicator
+import com.hoshino.wenku8reader.ui.components.SkeletonBlock
+import com.hoshino.wenku8reader.ui.components.SkeletonHost
 import com.hoshino.wenku8reader.ui.components.TonalCard
 
 /**
@@ -88,10 +88,7 @@ internal fun HomeBody(
     }
 
     when {
-        ui.homeLoading && ui.sections.isEmpty() ->
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                ExpressiveLoadingIndicator()
-            }
+        ui.homeLoading && ui.sections.isEmpty() -> HomeSkeleton()
 
         ui.homeError != null && ui.sections.isEmpty() -> ExpressiveEmptyState(
             title = stringResource(
@@ -137,6 +134,51 @@ internal fun HomeBody(
                 HomeSectionBlock(section, onOpenBook)
             }
             item { Spacer(Modifier.height(24.dp)) }
+        }
+    }
+}
+
+/**
+ * 推荐页首屏骨架屏：与真实布局同构（「今日书库」标题 + 3 个「分类标题 + 4 张封面卡」区块），
+ * 加载完成后内容落位不发生跳动；内部所有占位块共用一条闪光动效。
+ */
+@Composable
+private fun HomeSkeleton() {
+    SkeletonHost {
+        Column(Modifier.fillMaxSize()) {
+            SkeletonBlock(
+                height = 22.dp,
+                width = 96.dp,
+                modifier = Modifier.padding(start = 20.dp, top = 10.dp, bottom = 6.dp),
+            )
+            repeat(3) {
+                Column(Modifier.fillMaxWidth()) {
+                    SkeletonBlock(
+                        height = 16.dp,
+                        width = 56.dp,
+                        modifier = Modifier.padding(start = 20.dp, top = 14.dp, bottom = 6.dp),
+                    )
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+                        // Pad 宽屏可同时显示 6 张封面：骨架多铺几张，超出的在窄屏上被屏幕边界裁掉
+                        repeat(6) {
+                            Column(
+                                Modifier.width(112.dp).padding(4.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                            ) {
+                                SkeletonBlock(
+                                    height = 146.dp,
+                                    width = 104.dp,
+                                    shape = RoundedCornerShape(12.dp),
+                                )
+                                Spacer(Modifier.height(8.dp))
+                                SkeletonBlock(height = 11.dp, width = 84.dp)
+                                Spacer(Modifier.height(5.dp))
+                                SkeletonBlock(height = 11.dp, width = 58.dp)
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
 }

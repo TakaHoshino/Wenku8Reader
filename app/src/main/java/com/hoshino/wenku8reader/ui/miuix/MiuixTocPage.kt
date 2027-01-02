@@ -40,6 +40,8 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.hoshino.wenku8reader.R
 import com.hoshino.wenku8reader.data.Volume
 import com.hoshino.wenku8reader.ui.AppViewModelProvider
+import com.hoshino.wenku8reader.ui.components.SkeletonBlock
+import com.hoshino.wenku8reader.ui.components.SkeletonHost
 import com.hoshino.wenku8reader.ui.toc.TocViewModel
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
@@ -81,7 +83,7 @@ fun MiuixTocPage(
         },
     ) { inner ->
         when {
-            ui.loading -> MiuixLoading(Modifier.fillMaxSize().padding(inner))
+            ui.loading -> MiuixTocSkeleton(Modifier.fillMaxSize().padding(inner))
 
             // 加载失败（网络/解析）与「真的没有章节」在这里区分开：
             // 以前两者都落到「暂无章节」，用户看不到错在哪。
@@ -126,6 +128,34 @@ fun MiuixTocPage(
                     VerticalScrollBar(
                         adapter = rememberScrollBarAdapter(listState),
                         modifier = Modifier.align(Alignment.CenterEnd),
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** 目录加载骨架：卷头（折叠箭头 + 卷名）+ 若干章节行，与真实分卷列表同缩进。 */
+@Composable
+private fun MiuixTocSkeleton(modifier: Modifier = Modifier) {
+    SkeletonHost {
+        Column(modifier.padding(top = 4.dp)) {
+            repeat(2) {
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    SkeletonBlock(height = 18.dp, width = 18.dp)
+                    Spacer(Modifier.width(8.dp))
+                    SkeletonBlock(height = 18.dp, width = 120.dp)
+                }
+                repeat(7) { i ->
+                    SkeletonBlock(
+                        height = 14.dp,
+                        width = (150 + (i * 41) % 110).dp,
+                        modifier = Modifier.padding(start = 40.dp, top = 10.dp, bottom = 10.dp),
                     )
                 }
             }
